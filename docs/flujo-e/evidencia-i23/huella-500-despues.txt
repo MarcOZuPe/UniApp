@@ -1,0 +1,3 @@
+tablas usuarios=0 reservas=0 sesion_sesiones=500 sesion_asistencias=950 sesion_minutos=450 sesion_minutos_auditoria=800 sesion_reportes=126
+reporte_csv filas=500 sha256=b2b9d1e4cb28b45266d5d9fc03201bd67ddf54655d9c5431dd0f0e7a399d5661
+reporte_pdf filas=500 sha256=48fcccbb83257b56846fed6e656bd0d9f487012be0568b864e182f105a708fd1
