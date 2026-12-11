@@ -1,7 +1,7 @@
 # Reporte individual · Víctor Hugo Cadillo Gutiérrez
 
-> **Lo escribe Víctor.** Abajo solo hay datos objetivos de GitHub al 06/12/2026, para que no se
-> olvide nada. El texto en cursiva lo completa él, en primera persona y sin inventar avance.
+> Datos objetivos de GitHub al 11/12/2026, sin opiniones. Víctor puede ampliarlo en primera persona
+> en un PR aparte.
 
 **Rol (plan v0.4):** dueño de los flujos A + B (acceso, apoderados, incidentes, expediente del tutor,
 catálogo y panel). **Revisa a:** Jhon · **Lo revisa:** Marco
@@ -14,16 +14,19 @@ catálogo y panel). **Revisa a:** Jhon · **Lo revisa:** Marco
 - PR: #35 (esqueleto, E02), #36 y #38 (I01), #41, #51 y #54 (arquitectura Clean), #46 (I06),
   #50 (Swagger UI), #55 (SMTP Brevo), #58 (revisión de I02 e I07), #59 (I13), #64 (I14),
   #65 (nuevos roles), #66 (pruebas F/B), #67 (patrones GoF y REST) y #73 (cobertura).
-- Sprint 4 asignado: I19 (#26), I20 (#27) y E06 (#24); sin ramas al 06/12.
+- Sprint 4 asignado: I19 (#26), I20 (#27) y E06 (#24).
 
-## Qué hice
+## Qué hizo (según sus PR)
 
-*Completar: qué aporta cada PR, decisiones de arquitectura (ADR 0002) y patrones.*
+- **Base del proyecto:** esqueleto (E02, #35), Swagger UI para los endpoints (#50) y la migración a
+  arquitectura Clean por feature (#41, #51 y #54; ADR 0002).
+- **Acceso (flujo A):** roles, ingreso y registro (#36, #38), autorización del apoderado (I06, #46),
+  nuevos roles (#65) y envío de correo por SMTP con Brevo (#55).
+- **Incidentes y panel:** incidentes (I13, #59) y panel de coordinación y auditoría (I14, #64).
+- **Calidad:** pruebas de errores F-xx/B-xx con el formato del curso (#66), patrones GoF y reglas REST
+  (#67) y pruebas de cobertura hasta superar el 50 % (#73).
+- **Revisión:** revisó I02 e I07 del flujo B (#58) y revisa los PR de Jhon (revisión circular).
 
 ## Sprint 4
 
-*Completar: I19 (retención y endurecimiento de acceso), I20 (accesibilidad) y E06 (demo sintética).*
-
-## Qué aprendí
-
-*Completar.*
+- I19 (#26), I20 (#27) y E06 (#24): abiertos al 11/12/2026, sin PR todavía.

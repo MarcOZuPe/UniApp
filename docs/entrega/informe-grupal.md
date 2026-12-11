@@ -54,8 +54,10 @@ defectos reales y el CI excluye hasta que se corrigen.
 - **Carga y recuperación (I23):** el reporte de 500 sesiones bajó de 842 ms a 21.7 ms (p50) al
   quitar un patrón N+1, sin cambiar un byte de la salida. La base se respaldó, se borró y se
   restauró con la misma huella SHA-256. Ver `flujo-e/i23-carga-respaldo.md`.
-- **Concurrencia de la reserva (I22):** *completar Jhon con su medición.*
-- **Endurecimiento de acceso y accesibilidad (I19, I20):** *completar Víctor.*
+- **Calidad estática (SonarQube):** Quality Gate aprobado, 0 bugs, 0 vulnerabilidades, 0 code smells
+  y cobertura de 60.4 % (backend 52.6 %, frontend 71.3 %). Ver `cobertura-y-sonar.md` (#85).
+- **Concurrencia de la reserva (I22) y endurecimiento de acceso y accesibilidad (I19, I20):** issues
+  abiertos al 11/12 (#29, #26 y #27), sin medición todavía; no se presentan resultados.
 - Trazabilidad completa en `matriz-trazabilidad.md`.
 
 ## 6. Lo que no se hizo y por qué
@@ -69,15 +71,13 @@ defectos reales y el CI excluye hasta que se corrigen.
 
 ## 7. Lecciones aprendidas
 
-*Cada integrante agrega una o dos, en primera persona, antes de la entrega.*
+Lecciones de Marco, en primera persona. Víctor y Jhon pueden agregar las suyas en un PR aparte.
 
 - **Marco:** medir antes de optimizar. El reporte parecía rápido con pocos datos de prueba, y solo
   con 500 sesiones apareció el N+1. Además, comparar la huella del archivo antes y después da una
   prueba objetiva de que la optimización no cambió el resultado.
 - **Marco:** con ramas encadenadas en el Sprint 3, varios PR repetían el mismo código (#68 a #72) y
   hubo que cerrarlos y juntar todo en #74. En S4 uso una rama por issue, basada en `main`.
-- **Víctor:** *completar.*
-- **Jhon:** *completar.*
 
 ## 8. Enlaces
 
@@ -90,4 +90,4 @@ defectos reales y el CI excluye hasta que se corrigen.
 | Matriz | `docs/entrega/matriz-trazabilidad.md` |
 | Guion | `docs/entrega/guion-exposicion-final.md` |
 | Reportes individuales | `docs/entrega/reportes-individuales/` |
-| Demo en servidor | *completar con la URL de la VPS del equipo si se publica* |
+| Demo en servidor (VPS del curso, datos sintéticos) | Aplicación: http://159.195.245.124:8084 · Swagger: http://159.195.245.124:8086/swagger/ (respondían el 11/12/2026) |

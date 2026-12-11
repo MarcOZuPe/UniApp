@@ -39,8 +39,10 @@ Plan B si la demo falla: capturas en `presentacion/evidencia/` y el recorrido au
 - **I23:** reporte de 500 sesiones: p50 de 842 ms → **21.7 ms** tras quitar el N+1, con un SHA-256
   idéntico antes y después. El respaldo se restauró tras borrar la base y dio la misma huella.
   Fuente: `docs/flujo-e/i23-carga-respaldo.md`.
-- **I22 (Jhon):** completar con su medición. No citar metas sin medir.
-- **I19/I20 (Víctor):** completar con lo verificado.
+- **SonarQube:** Quality Gate aprobado con 0 bugs, 0 vulnerabilidades y 0 code smells; cobertura de
+  60.4 %. Fuente: `docs/cobertura-y-sonar.md` (#85).
+- **I22, I19 e I20:** issues abiertos al 11/12 (#29, #26 y #27), sin medición todavía. No se citan
+  metas sin medir.
 
 ## Preguntas probables
 
