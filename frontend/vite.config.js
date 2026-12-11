@@ -12,7 +12,7 @@ export default defineConfig({
     environment: 'node',
     coverage: {
       provider: 'v8',
-      reporter: ['text', 'html', 'json-summary'],
+      reporter: ['text', 'html', 'json-summary', 'lcov'],
       reportsDirectory: 'coverage',
       reportOnFailure: true,
       include: ['src/**/*.{js,jsx}'],
