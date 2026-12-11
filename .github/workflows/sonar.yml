@@ -28,19 +28,12 @@ jobs:
         with: { go-version: "1.22" }
       - uses: actions/setup-node@v4
         with: { node-version: "20" }
-      - name: Cobertura de backend
-        run: |
-          cd backend
-          go test ./... -coverpkg=./... -coverprofile=coverage.out
-          mkdir -p ../coverage/backend
-          mv coverage.out ../coverage/backend/coverage.out
-      - name: Cobertura de frontend
-        run: |
-          cd frontend
-          npm ci
-          npx vitest run --coverage --coverage.reporter=lcov --coverage.reportsDirectory=coverage
-          mkdir -p ../coverage/frontend
-          cp coverage/lcov.info ../coverage/frontend/lcov.info
+      - name: Dependencias del frontend
+        run: cd frontend && npm ci
+      # Las pruebas de defectos (F-xx, B-xx) fallan a propósito: el script mide la
+      # cobertura igual, no corta el job y deja las rutas del LCOV como las espera Sonar.
+      - name: Cobertura de backend y frontend
+        run: ./scripts/cobertura-sonar.sh
       - name: Analisis SonarCloud
         uses: SonarSource/sonarcloud-github-action@v3
         env:

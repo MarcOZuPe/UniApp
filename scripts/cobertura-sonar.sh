@@ -1,28 +1,53 @@
-#!/usr/bin/env bash
+#!/usr/bin/env sh
 # Genera los reportes de cobertura que Sonar consume:
 #   coverage/backend/coverage.out   (perfil de Go)
-#   coverage/frontend/lcov.info     (LCOV de vitest)
+#   coverage/frontend/lcov.info     (LCOV de vitest, con rutas desde la raíz del repo)
 #
-# Uso: ./scripts/cobertura-sonar.sh
-# Requiere Go y Node instalados (o ejecutarlo dentro de la imagen de tests).
+# Uso:
+#   ./scripts/cobertura-sonar.sh            # con Go y Node instalados
+#   ./scripts/cobertura-sonar.sh --docker   # dentro de la imagen de tests (Windows)
+#
+# Corren todas las pruebas, incluidas las de defectos (F-xx y B-xx), que fallan a
+# propósito pero también ejecutan código. Un fallo no detiene el script: la
+# cobertura se genera igual (vitest tiene reportOnFailure).
 
 set -u
 RAIZ="$(cd "$(dirname "$0")/.." && pwd)"
+
+if [ "${1:-}" = "--docker" ]; then
+  # En Git Bash de Windows, evita que se conviertan las rutas del contenedor.
+  export MSYS_NO_PATHCONV=1
+  RAIZ_DOCKER="$(cd "$RAIZ" && (pwd -W 2>/dev/null || pwd))"
+  mkdir -p "$RAIZ/coverage"
+  docker compose -f "$RAIZ_DOCKER/docker-compose.tests.yml" build tests || exit 1
+  exec docker compose -f "$RAIZ_DOCKER/docker-compose.tests.yml" run --rm \
+    -v "$RAIZ_DOCKER/scripts/cobertura-sonar.sh:/src/scripts/cobertura-sonar.sh:ro" \
+    -v "$RAIZ_DOCKER/coverage:/src/coverage" \
+    tests sh /src/scripts/cobertura-sonar.sh
+fi
+
 SALIDA="$RAIZ/coverage"
 mkdir -p "$SALIDA/backend" "$SALIDA/frontend"
 
 echo "Backend: perfil de cobertura"
-(cd "$RAIZ/backend" && go test ./... -coverpkg=./... -coverprofile="$SALIDA/backend/coverage.out" >"$SALIDA/backend/backend-tests.log" 2>&1)
+(cd "$RAIZ/backend" && go test ./... -coverpkg=./... \
+  -coverprofile="$SALIDA/backend/coverage.out" >"$SALIDA/backend/backend-tests.log" 2>&1)
 if [ -f "$SALIDA/backend/coverage.out" ]; then
-  go tool cover -func="$SALIDA/backend/coverage.out" | tail -1 | tee "$SALIDA/backend/backend-resumen.txt"
+  (cd "$RAIZ/backend" && go tool cover -func="$SALIDA/backend/coverage.out") | tail -1 | tee "$SALIDA/backend/backend-resumen.txt"
 else
   echo "No se genero el perfil de backend" >&2
 fi
 
 echo "Frontend: LCOV"
-(cd "$RAIZ/frontend" && npx vitest run --coverage --coverage.reporter=lcov --coverage.reportsDirectory=coverage >/dev/null 2>&1)
+(cd "$RAIZ/frontend" && npx vitest run --coverage --coverage.reporter=lcov \
+  --coverage.reporter=text-summary --coverage.reportsDirectory=coverage \
+  >"$SALIDA/frontend/frontend-tests.log" 2>&1)
 if [ -f "$RAIZ/frontend/coverage/lcov.info" ]; then
-  cp "$RAIZ/frontend/coverage/lcov.info" "$SALIDA/frontend/lcov.info"
+  # Vitest escribe rutas relativas a frontend/ (SF:src/...); Sonar las busca desde
+  # la raíz del repositorio (SF:frontend/src/...).
+  sed -e 's#^SF:\(/src/frontend/\)\{0,1\}src/#SF:frontend/src/#' \
+    "$RAIZ/frontend/coverage/lcov.info" > "$SALIDA/frontend/lcov.info"
+  grep -A4 "Coverage summary" "$SALIDA/frontend/frontend-tests.log" | tail -4
   echo "LCOV en coverage/frontend/lcov.info"
 else
   echo "No se genero lcov.info" >&2
