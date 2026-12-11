@@ -94,7 +94,7 @@ export default function DetalleSesion() {
       }
     }
 
-    cargar();
+    void cargar();
 
     return () => {
       activo = false;

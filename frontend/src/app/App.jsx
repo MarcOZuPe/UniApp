@@ -43,7 +43,7 @@ import NuevoIncidente from '../presentation/pages/incidente/NuevoIncidente.jsx';
 
 export default function App() {
     useEffect(() => {
-        cargarSesion();
+        void cargarSesion();
     }, []);
 
     return (

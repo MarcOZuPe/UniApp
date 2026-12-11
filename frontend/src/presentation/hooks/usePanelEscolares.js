@@ -57,7 +57,7 @@ export function usePanelEscolares() {
   }
 
   useEffect(() => {
-    cargarVinculaciones();
+    void cargarVinculaciones();
   }, []);
 
   function seleccionarEscolar(evento) {
@@ -73,7 +73,7 @@ export function usePanelEscolares() {
       vinculacion?.estado === 'aceptada' &&
       historialesPorEscolar[escolarID] === undefined
     ) {
-      cargarHistorial(escolarID);
+      void cargarHistorial(escolarID);
     }
   }
 

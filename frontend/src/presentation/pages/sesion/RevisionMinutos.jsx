@@ -80,7 +80,7 @@ function TarjetaPendiente({ registro, api, alCambiar }) {
           onSubmit={evento => {
             evento.preventDefault();
             const llamada = enDisputa ? api.resolver : api.ajustar;
-            ejecutar(() => llamada(id, Number(minutos), motivo.trim()));
+            void ejecutar(() => llamada(id, Number(minutos), motivo.trim()));
           }}>
           <h3 id={`${formularioId}-titulo`}>{enDisputa ? 'Resolver la disputa' : 'O ajustar con un motivo'}</h3>
           <div className="minutos-campos">

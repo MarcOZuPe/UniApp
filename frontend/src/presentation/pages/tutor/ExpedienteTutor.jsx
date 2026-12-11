@@ -44,7 +44,7 @@ export default function ExpedienteTutor() {
   }
 
   useEffect(() => {
-    cargar();
+    void cargar();
   }, []);
 
   async function enviar(evento) {

@@ -20,7 +20,7 @@ let siguienteIdDemo = 4;
 function minutos(hora) {
   if (hora === '24:00') return DIA_MINUTOS;
   const coincidencia = /^([01]\d|2[0-3]):([0-5]\d)$/.exec(hora);
-  if (!coincidencia) return NaN;
+  if (!coincidencia) return Number.NaN;
   return Number(coincidencia[1]) * 60 + Number(coincidencia[2]);
 }
 

@@ -54,7 +54,7 @@ export default function VincularEscolar() {
           error={erroresFormulario.email_escolar}
         />
         {mensajeEstado && <p role="alert">{mensajeEstado}</p>}
-        <button disabled={enviandoSolicitud}>
+        <button type="submit" disabled={enviandoSolicitud}>
           {enviandoSolicitud ? 'Enviando…' : 'Enviar solicitud'}
         </button>
       </form>

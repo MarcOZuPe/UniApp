@@ -23,7 +23,10 @@ function crearClaveIdempotencia() {
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
     return crypto.randomUUID();
   }
-  return `reserva-${Date.now()}-${Math.random().toString(16).slice(2)}`;
+  // randomUUID exige contexto seguro (HTTPS); getRandomValues no, y sigue siendo aleatorio criptográfico.
+  const bytes = crypto.getRandomValues(new Uint8Array(8));
+  const sufijo = Array.from(bytes, byte => byte.toString(16).padStart(2, '0')).join('');
+  return `reserva-${Date.now()}-${sufijo}`;
 }
 
 function describirAdjunto(adjunto) {
@@ -327,7 +330,7 @@ export default function FormularioReserva() {
         </div>
 
         {mensaje && <p className="error" role="alert">{mensaje}</p>}
-        <button disabled={enviando}>{enviando ? 'Reservando…' : 'Confirmar reserva'}</button>
+        <button type="submit" disabled={enviando}>{enviando ? 'Reservando…' : 'Confirmar reserva'}</button>
       </form>
       <p><Link to="/">Volver al inicio</Link></p>
     </main>
