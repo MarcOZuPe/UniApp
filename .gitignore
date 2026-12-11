@@ -22,3 +22,6 @@ coverage.out
 
 # Sistema
 .DS_Store
+
+# Respaldos de la base (I23): contienen datos personales
+respaldos/

@@ -1,0 +1,14 @@
+{
+  "estado": 200,
+  "cuerpo": {
+    "historial": [
+      {
+        "id": "6887efc1-ae2d-4478-8de7-b59b7b551542",
+        "estado_anterior": "confirmada",
+        "estado_nuevo": "cancelada",
+        "actor_id": "2dcd8a47-2733-4e65-8ddd-025c74ddf257",
+        "creado_en": "2026-11-27 18:22"
+      }
+    ]
+  }
+}

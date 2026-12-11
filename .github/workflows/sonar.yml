@@ -1,0 +1,47 @@
+name: sonar
+
+# Se activa cuando el repositorio tiene la variable SONAR_ENABLED=true y el
+# secreto SONAR_TOKEN. Sin ellos el job no corre y el CI sigue en verde.
+on:
+  push: { branches: [main] }
+  pull_request:
+
+jobs:
+  sonar:
+    runs-on: ubuntu-latest
+    if: ${{ vars.SONAR_ENABLED == 'true' }}
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env: { POSTGRES_USER: uniapp, POSTGRES_PASSWORD: ci-test, POSTGRES_DB: uniapp_test }
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U uniapp" --health-interval 3s --health-retries 10
+    env:
+      TEST_DATABASE_URL: postgres://uniapp:ci-test@localhost:5432/uniapp_test?sslmode=disable
+      I05_TEST_DATABASE_URL: postgres://uniapp:ci-test@localhost:5432/uniapp_test?sslmode=disable
+      I10_TEST_DATABASE_URL: postgres://uniapp:ci-test@localhost:5432/uniapp_test?sslmode=disable
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - uses: actions/setup-go@v5
+        with: { go-version: "1.22" }
+      - uses: actions/setup-node@v4
+        with: { node-version: "20" }
+      - name: Cobertura de backend
+        run: |
+          cd backend
+          go test ./... -coverpkg=./... -coverprofile=coverage.out
+          mkdir -p ../coverage/backend
+          mv coverage.out ../coverage/backend/coverage.out
+      - name: Cobertura de frontend
+        run: |
+          cd frontend
+          npm ci
+          npx vitest run --coverage --coverage.reporter=lcov --coverage.reportsDirectory=coverage
+          mkdir -p ../coverage/frontend
+          cp coverage/lcov.info ../coverage/frontend/lcov.info
+      - name: Analisis SonarCloud
+        uses: SonarSource/sonarcloud-github-action@v3
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
