@@ -35,10 +35,11 @@ Plataforma académica de tutorías solidarias entre estudiantes UNI y escolares.
 | Flujo | Responsable | Alcance |
 |---|---|---|
 | A | Víctor | Acceso, cuentas, apoderados e incidentes |
-| B | Miguel | Tutor y coordinación |
-| C | Mateo | Oferta y apelaciones |
+| B | Víctor | Expediente del tutor y revisión |
+| C | Jhon | Catálogo, oferta y cupo |
 | D | Jhon | Reserva |
 | E | Marco | Sesión, agenda, asistencia, minutos y reporte |
+| F | Marco | Coordinación y administración |
 
 El lenguaje y framework se acuerdan en E02. Esta entrega configura la colaboración; no implementa ni declara terminada la aplicación. n8n y Telegram no son dependencias del MVP.
 
@@ -109,6 +110,33 @@ El administrador crea issues y gestiona el tablero. Los colaboradores implementa
 Configuración pendiente de cuenta: [guía](docs/CONFIGURACION_GITHUB.md).
 El workflow usa un secreto `GH_TOKEN` y las variables `PROJECT_OWNER` y `PROJECT_NUMBER`. No ejecuta código de PR con ese secreto. La automatización admite PR del mismo repositorio; para forks el workflow sin secretos no actualizará el tablero.
 
+## Documentación del Sprint 3
+
+| Documento | Dónde |
+|---|---|
+| Resumen para revisión | [docs/ENTREGA.md](docs/ENTREGA.md) |
+| Cómo levantar el proyecto en local | [docs/levantar-local.md](docs/levantar-local.md) |
+| Contrato de la API | [docs/openapi.yaml](docs/openapi.yaml) |
+| Diagrama entidad-relación | [docs/modelo-datos.md](docs/modelo-datos.md) |
+| Arquitectura | [docs/adr/0002-clean-architecture.md](docs/adr/0002-clean-architecture.md) |
+| Evidencia por rol y caso de uso | [docs/evidencia-equipo/MATRIZ.md](docs/evidencia-equipo/MATRIZ.md) |
+
+## Pruebas
+
+```bash
+./scripts/probar-tests-docker.sh      # suite completa en Docker
+./scripts/cobertura-docker.sh         # cobertura en coverage/
+./scripts/clasificar-fallos.sh        # F-xx y B-xx frente a fallos reales
+./scripts/clasificar-fallos-frontend.sh
+```
+
+Las pruebas de error fallan a propósito mientras el defecto exista; los scripts de
+clasificación separan esos fallos de los que hay que corregir.
+
 ## Colaboradores
 
-Pendiente: cada compañero debe agregar su nombre mediante su propio PR. No se registran participaciones simuladas.
+| Integrante | GitHub | Flujos |
+|---|---|---|
+| Víctor Cadillo | @vcadillog | A y B |
+| Jhon Lorenzo | @Jhon-Lorenzo | C y D |
+| Marco Zúñiga | @MarcOZuPe | E y F |

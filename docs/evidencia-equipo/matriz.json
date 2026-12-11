@@ -1,0 +1,226 @@
+[
+  {
+    "rol": "escolar",
+    "cu": "CU-01",
+    "hu": "HU-03",
+    "archivo": "A01-escolar-inicio.png",
+    "ruta": "/",
+    "titulo": "Hola, Escolar Prueba Dos"
+  },
+  {
+    "rol": "escolar",
+    "cu": "CU-11",
+    "hu": "HU-10",
+    "archivo": "D01-escolar-agenda.png",
+    "ruta": "/agenda",
+    "titulo": "Mi agenda"
+  },
+  {
+    "rol": "escolar",
+    "cu": "CU-09",
+    "hu": "HU-31",
+    "archivo": "D02-escolar-reservar.png",
+    "ruta": "/reservar",
+    "titulo": "Reservar una tutoría"
+  },
+  {
+    "rol": "escolar",
+    "cu": "CU-06",
+    "hu": "HU-19",
+    "archivo": "B01-escolar-catalogo.png",
+    "ruta": "/catalogo",
+    "titulo": "Catálogo de cursos y tutores"
+  },
+  {
+    "rol": "escolar",
+    "cu": "CU-17",
+    "hu": "HU-53",
+    "archivo": "A02-escolar-incidentes.png",
+    "ruta": "/incidentes",
+    "titulo": "Incidentes"
+  },
+  {
+    "rol": "escolar",
+    "cu": "CU-17",
+    "hu": "HU-53",
+    "archivo": "A03-escolar-incidente-nuevo.png",
+    "ruta": "/incidentes/nuevo",
+    "titulo": "Registrar incidente"
+  },
+  {
+    "rol": "escolar",
+    "cu": "CU-13",
+    "hu": "HU-39",
+    "archivo": "D03-escolar-notificaciones.png",
+    "ruta": "/notificaciones",
+    "titulo": "Mis notificaciones"
+  },
+  {
+    "rol": "escolar",
+    "cu": "CU-01",
+    "hu": "HU-05",
+    "archivo": "A04-escolar-perfil.png",
+    "ruta": "/perfil",
+    "titulo": "Mi perfil"
+  },
+  {
+    "rol": "apoderado",
+    "cu": "CU-02",
+    "hu": "HU-08",
+    "archivo": "A05-apoderado-inicio.png",
+    "ruta": "/",
+    "titulo": "Hola, Apoderado Prueba"
+  },
+  {
+    "rol": "apoderado",
+    "cu": "CU-02",
+    "hu": "HU-02",
+    "archivo": "A06-apoderado-panel.png",
+    "ruta": "/panel_escolares",
+    "titulo": "Panel de escolares"
+  },
+  {
+    "rol": "apoderado",
+    "cu": "CU-02",
+    "hu": "HU-08",
+    "archivo": "A07-apoderado-vincular.png",
+    "ruta": "/apoderado/vincular",
+    "titulo": "Vincular a un escolar"
+  },
+  {
+    "rol": "apoderado",
+    "cu": "CU-17",
+    "hu": "HU-53",
+    "archivo": "A08-apoderado-incidentes.png",
+    "ruta": "/incidentes",
+    "titulo": "Incidentes"
+  },
+  {
+    "rol": "tutor",
+    "cu": "CU-04",
+    "hu": "HU-13",
+    "archivo": "B02-tutor-inicio.png",
+    "ruta": "/",
+    "titulo": "Hola, Tutor Prueba"
+  },
+  {
+    "rol": "tutor",
+    "cu": "CU-04",
+    "hu": "HU-13",
+    "archivo": "B03-tutor-expediente.png",
+    "ruta": "/expediente",
+    "titulo": "Mi expediente de tutor"
+  },
+  {
+    "rol": "tutor",
+    "cu": "CU-07",
+    "hu": "HU-25",
+    "archivo": "C01-tutor-disponibilidad.png",
+    "ruta": "/tutor/disponibilidad",
+    "titulo": "Mi disponibilidad"
+  },
+  {
+    "rol": "tutor",
+    "cu": "CU-13",
+    "hu": "HU-39",
+    "archivo": "D04-tutor-agenda.png",
+    "ruta": "/agenda",
+    "titulo": "Mi agenda"
+  },
+  {
+    "rol": "tutor",
+    "cu": "CU-13",
+    "hu": "HU-39",
+    "archivo": "D05-tutor-notificaciones.png",
+    "ruta": "/notificaciones",
+    "titulo": "Mis notificaciones"
+  },
+  {
+    "rol": "tutor",
+    "cu": "CU-04",
+    "hu": "HU-14",
+    "archivo": "B04-tutor-perfil.png",
+    "ruta": "/perfil",
+    "titulo": "Mi perfil"
+  },
+  {
+    "rol": "coordinador",
+    "cu": "CU-05",
+    "hu": "HU-15",
+    "archivo": "B05-coordinador-inicio.png",
+    "ruta": "/",
+    "titulo": "Hola, Coordinación Prueba"
+  },
+  {
+    "rol": "coordinador",
+    "cu": "CU-05",
+    "hu": "HU-15",
+    "archivo": "B06-coordinador-zona.png",
+    "ruta": "/coordinacion",
+    "titulo": "Zona de coordinación"
+  },
+  {
+    "rol": "coordinador",
+    "cu": "CU-05",
+    "hu": "HU-16",
+    "archivo": "B07-coordinador-expedientes.png",
+    "ruta": "/coordinacion/tutores",
+    "titulo": "Revisión de expedientes de tutores"
+  },
+  {
+    "rol": "coordinador",
+    "cu": "CU-05",
+    "hu": "HU-17",
+    "archivo": "B08-coordinador-aprobados.png",
+    "ruta": "/coordinacion/tutores/aprobados",
+    "titulo": "Expedientes aprobados"
+  },
+  {
+    "rol": "coordinador",
+    "cu": "CU-15",
+    "hu": "HU-46",
+    "archivo": "E01-coordinador-minutos.png",
+    "ruta": "/coordinacion/minutos",
+    "titulo": "Revisión de minutos"
+  },
+  {
+    "rol": "coordinador",
+    "cu": "CU-16",
+    "hu": "HU-51",
+    "archivo": "E02-coordinador-reportes.png",
+    "ruta": "/coordinacion/reportes",
+    "titulo": "Reporte de minutos"
+  },
+  {
+    "rol": "coordinador",
+    "cu": "CU-06",
+    "hu": "HU-21",
+    "archivo": "B09-coordinador-catalogo.png",
+    "ruta": "/coordinacion/catalogo",
+    "titulo": "Administración del catálogo escolar"
+  },
+  {
+    "rol": "coordinador",
+    "cu": "CU-03",
+    "hu": "HU-03",
+    "archivo": "A09-coordinador-incidentes.png",
+    "ruta": "/incidentes",
+    "titulo": "Incidentes"
+  },
+  {
+    "rol": "coordinador_general",
+    "cu": "CU-04",
+    "hu": "HU-12",
+    "archivo": "A10-general-coordinadores.png",
+    "ruta": "/coordinacion/coordinadores",
+    "titulo": "Gestionar coordinadores"
+  },
+  {
+    "rol": "administrador",
+    "cu": "CU-04",
+    "hu": "HU-12",
+    "archivo": "A11-admin-administracion.png",
+    "ruta": "/administracion",
+    "titulo": "Administración del sistema"
+  }
+]
