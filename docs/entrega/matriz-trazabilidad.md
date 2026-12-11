@@ -1,6 +1,6 @@
 # Matriz requisito → issue → prueba (E07)
 
-**Corte:** 06/12/2026, `main` en `eafcc51` más las ramas de I23 y E07 (sin integrar todavía).
+**Corte:** 11/12/2026, `main` en `55bc151` (I23 integrado en #82) más la rama de E07.
 **Fuente de los requisitos:** plan v0.3, sección 7 (trazabilidad). Los IDs `PA-xx` son las pruebas de
 aceptación del plan; la columna "Pruebas en el código" dice qué prueba automatizada las cubre hoy.
 **Regla:** el estado sale del código y de GitHub, no de lo planificado. Lo que no se pudo comprobar
@@ -41,7 +41,7 @@ antes de la entrega** (ver `srs-final.md`, §5).
 |---|---|---|---|---|
 | RNF-01, RNF-06 | Seguridad de acceso: permisos, CSRF, sesiones | I01, I19, I20 | Pruebas de `acceso` (token firmado, invalidación al cambiar la clave o desactivar); `CabecerasSeguras` y `OrigenPermitido` en cada API | 🟡 I19 e I20 abiertos |
 | RNF-02 | Concurrencia y carga de la reserva | I09, I22 | `TestRepositorioMemoriaConcurrencia`, `TestF10...SubidasConcurrentes` (en rojo); sin medición de carga | 🟡 I22 abierto (Jhon) |
-| RNF-03, RNF-05 | Rendimiento del reporte; respaldo y recuperación | I23 | `i23-carga-respaldo.md`: p50 de 21.7 ms con 500 sesiones; restauración comprobada con huella SHA-256 idéntica | ✅ (rama de I23, sin integrar) |
+| RNF-03, RNF-05 | Rendimiento del reporte; respaldo y recuperación | I23 | `i23-carga-respaldo.md`: p50 de 21.7 ms con 500 sesiones; restauración comprobada con huella SHA-256 idéntica | ✅ (#82) |
 | RNF-04 | Accesibilidad y latencia de la búsqueda | I20, I21 | Sin evidencia todavía | ❌ I20 e I21 abiertos |
 | RNF-07 | Integración continua y recorrido de punta a punta | E02, E04, E05, E07 | CI con `gofmt`, `go vet`, pruebas con Postgres y Vitest; `TestE05RecorridoSesionAReporte` | ✅ (E04 #9 sigue abierto) |
 | RNF-08 | Trazabilidad: auditoría y registro de eventos | I10, I14, I23 | Outbox de I10; auditoría de solo inserción de I14 e I17; constancias inmutables de I18; I23 comprueba que siguen inmutables tras restaurar | ✅ |
@@ -70,5 +70,5 @@ corrigió en S4 y cuáles quedan declarados como deuda.**
 
 1. Jhon: confirmar el estado de RF-09 (I08) y de RF-20 (I15), cerrar #21 y adjuntar la medición de I22.
 2. Víctor: confirmar RF-21 (retención de I19) y RNF-04 (accesibilidad de I20); enlazar E06.
-3. Marco: integrar I23, confirmar el texto de los RNF con el SRS y cerrar E03.
+3. Marco: confirmar el texto de los RNF con el SRS y cerrar E03.
 4. Volver a correr la suite y actualizar el corte, el conteo de pruebas y los F-xx que sigan abiertos.

@@ -1,7 +1,7 @@
-# Entrega final (E07) · ChasquiRed
+# Entrega final (E07) · UniApp
 
 **Responsable:** Marco (integrador, plan v0.4) · **Revisor:** Víctor · **Issue:** #25
-**Estado:** borrador al 06/12/2026. Se cierra con el corte del 18/12/2026, cuando estén integrados
+**Estado:** borrador actualizado al 11/12/2026. Se cierra con el corte del 18/12/2026, cuando estén integrados
 los issues del Sprint 4 (I19 a I23 y E06), de los que depende.
 
 | Documento | Contenido |

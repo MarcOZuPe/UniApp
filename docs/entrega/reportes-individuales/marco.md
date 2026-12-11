@@ -1,7 +1,7 @@
 # Reporte individual · Marco Antonio Zúñiga Peralta
 
 **Rol:** dueño del flujo E (sesión: agenda, asistencia, minutos y reporte) y coordinador del equipo
-desde el plan v0.4. **Revisa a:** Víctor · **Lo revisa:** Jhon · **Corte:** 06/12/2026
+desde el plan v0.4. **Revisa a:** Víctor · **Lo revisa:** Jhon · **Corte:** 11/12/2026
 
 ## Qué hice, por issue
 
@@ -18,7 +18,7 @@ desde el plan v0.4. **Revisa a:** Víctor · **Lo revisa:** Jhon · **Corte:** 0
 | Patrón Strategy | S3 | `ExportadorReporte`: CSV y PDF intercambiables (abierto/cerrado) | #74 | Integrado |
 | Swagger por sprint | S3 | Rutas del flujo E separadas por sprint en el contrato | #76 | Integrado |
 | Estilo del frontend | S3 | Estilo institucional con Tailwind | #61 | Integrado |
-| **I23 · Carga, respaldos y recuperación** | S4 | Medición de latencias; corrección de un N+1 (842 → 21.7 ms con 500 sesiones); respaldo y restauración probados con huella idéntica | rama `feature/i23-carga-respaldo-reporte` | Pendiente de revisión |
+| **I23 · Carga, respaldos y recuperación** | S4 | Medición de latencias; corrección de un N+1 (842 → 21.7 ms con 500 sesiones); respaldo y restauración probados con huella idéntica | #82 | Integrado (cierra #30) |
 | **E07 · Entrega final** | S4 | SRS, matriz, guion, informe grupal y esta carpeta | rama `feature/e07-entrega-final` | En curso |
 
 **Total en `main` al corte:** 11 PR integrados con mi cuenta (más el #33) y 53 commits (sin contar merges), contando los hechos con los dos nombres de autor que usé (`Marco Zuñiga` y `Marco Antonio Zúñiga Peralta`).
@@ -43,7 +43,7 @@ desde el plan v0.4. **Revisa a:** Víctor · **Lo revisa:** Jhon · **Corte:** 0
 
 ## Qué falta de mi parte
 
-- Revisión de I23 por Víctor e integración en `main`; cerrar #30.
+- Análisis con SonarQube sin errores ni advertencias, y manual de usuario del flujo E.
 - Cerrar E03 (#3) con la evidencia de PC2 o declararlo vencido.
 - Confirmar el texto de los RNF con el SRS anterior y cerrar E07 con el corte final del 18/12.
 - Revisar I19, I20 y E06 de Víctor.

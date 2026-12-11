@@ -1,12 +1,12 @@
-# Informe grupal · ChasquiRed (UniApp) · CC3S2A
+# Informe grupal · UniApp · CC3S2A
 
-**Versión:** borrador del 06/12/2026 (E07). Se cierra cuando estén integrados los issues del Sprint 4.
+**Versión:** borrador actualizado al 11/12/2026 (E07). Se cierra cuando estén integrados los issues del Sprint 4.
 **Equipo actual:** Víctor Hugo Cadillo Gutiérrez, Jhon Adelmo Lorenzo Ccancce y Marco Antonio Zúñiga Peralta.
 **Integrantes que se retiraron el 04/11/2026:** Mateo Lorenzo Torres Fuero y Miguel Ángel Méndez Gonzalo.
 
 ## 1. Resumen
 
-ChasquiRed es una aplicación web para tutorías solidarias de estudiantes de la UNI con escolares.
+UniApp es una aplicación web para tutorías solidarias de estudiantes de la UNI con escolares.
 Cubre el ciclo completo con datos sintéticos: cuentas y autorización de apoderados, expediente
 y revisión del tutor, disponibilidad, reserva, sesión con asistencia, minutos verificados y reporte
 trazable. No tiene convenio ni reconocimiento de la UNI (E01), así que **no se operó con usuarios
@@ -30,16 +30,16 @@ reales**: el piloto se reemplaza por una demo sintética con esa limitación exp
 | S1 | 10–16/10 | Esqueleto (E02), cuentas (I01), expediente (I02), disponibilidad (I03), reserva base (I04) y sesión base (I05). |
 | S2 | 17/10–06/11 | Autorización (I06), catálogo (I07), reserva transaccional (I09) y agenda/outbox (I10). **I08 y E04 no se cerraron.** I11 pasó a S3. |
 | S3 | 07–27/11 | Retiro de autorización (I12), incidentes (I13), panel (I14), cancelación (I16, código integrado), minutos (I17), reporte (I18) y recorrido E05. **I15 no se hizo.** |
-| S4 | 28/11–18/12 | En curso. I23 terminado (pendiente de revisión). I19, I20, I21, I22, E06 y E07 en curso o por empezar al 06/12. |
+| S4 | 28/11–18/12 | En curso. I23 integrado (#82) y configuración de Sonar (#84). I19, I20, I21, I22, E06 y E07 en curso al 11/12. |
 
-## 4. Números del repositorio (al 06/12/2026, rama `main`)
+## 4. Números del repositorio (al 11/12/2026, rama `main`)
 
 | Dato | Valor |
 |---|---|
-| Issues cerrados / total | 19 / 31 (incluye #31, que era de prueba) |
-| PR integrados | 39 |
-| Commits sin merges | 242 |
-| Pruebas Go (`func Test…`) por feature | sesión 115 · acceso 37 · incidente 19 · reserva 17 · catálogo 13 · tutor 13 · panel 8 · oferta 7 |
+| Issues cerrados / total | 20 / 31 (incluye #31, que era de prueba) |
+| PR integrados | 43 |
+| Commits sin merges | 249 |
+| Pruebas Go (`func Test…`) por feature | sesión 129 · acceso 37 · incidente 19 · reserva 17 · catálogo 13 · tutor 13 · panel 8 · oferta 7 |
 | Archivos de prueba del frontend | 41 (Vitest + Testing Library) |
 | Migraciones | 26 archivos `.up.sql` |
 

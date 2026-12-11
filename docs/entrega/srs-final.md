@@ -1,4 +1,4 @@
-# SRS final · ChasquiRed (UniApp) · Tutorías solidarias con estudiantes UNI
+# SRS final · UniApp · Tutorías solidarias con estudiantes UNI
 
 **Versión:** 1.0-borrador (E07) · **Corte:** 06/12/2026 · **Responsable:** Marco (E07, plan v0.4)
 **Revisor:** Víctor · **Base:** SRS del proyecto anterior, plan v0.3 (10/10/2026) y plan v0.4 (04/11/2026).
@@ -8,7 +8,7 @@
 
 ## 1. Propósito y alcance
 
-ChasquiRed conecta a escolares con estudiantes de la UNI que dan tutorías solidarias de 60 minutos.
+UniApp conecta a escolares con estudiantes de la UNI que dan tutorías solidarias de 60 minutos.
 Coordinación aprueba a los tutores, verifica los minutos dictados y obtiene un reporte trazable.
 Es un MVP académico: no hay operación con menores reales mientras no existan aprobación
 institucional y un protocolo de protección (plan v0.3, §10).
