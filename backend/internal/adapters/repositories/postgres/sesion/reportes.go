@@ -14,7 +14,9 @@ type RepositorioReportesPostgres struct {
 }
 
 // SesionesEntre lee las sesiones del periodo en una sola transaccion de
-// lectura, para que el reporte sea una foto coherente.
+// lectura, para que el reporte sea una foto coherente. Carga las sesiones y
+// sus asistencias, ausencias y resultados con una consulta por tabla (no una
+// por sesion): con 500 sesiones son 4 consultas en vez de 2000 (I23).
 func (r RepositorioReportesPostgres) SesionesEntre(ctx context.Context, filtro FiltroReporte) ([]*Sesion, error) {
 	transaccion, err := r.DB.BeginTx(ctx, &sql.TxOptions{Isolation: sql.LevelRepeatableRead, ReadOnly: true})
 	if err != nil {
@@ -22,38 +24,12 @@ func (r RepositorioReportesPostgres) SesionesEntre(ctx context.Context, filtro F
 	}
 	defer transaccion.Rollback()
 
-	filas, err := transaccion.QueryContext(ctx, `
-		SELECT id
-		FROM sesion_sesiones
-		WHERE inicio >= $1 AND inicio < $2 AND ($3 = '' OR tutor_id = $3)
-		ORDER BY inicio, id
-	`, filtro.Desde(), filtro.Hasta(), filtro.TutorID())
+	sesiones, err := cargarSesionesEntre(ctx, transaccion, filtro)
 	if err != nil {
 		return nil, err
 	}
-	var ids []string
-	for filas.Next() {
-		var id string
-		if err := filas.Scan(&id); err != nil {
-			filas.Close()
-			return nil, err
-		}
-		ids = append(ids, id)
-	}
-	if err := filas.Close(); err != nil {
+	if err := completarSesiones(ctx, transaccion, sesiones); err != nil {
 		return nil, err
-	}
-	if err := filas.Err(); err != nil {
-		return nil, err
-	}
-
-	sesiones := make([]*Sesion, 0, len(ids))
-	for _, id := range ids {
-		sesion, err := cargarSesion(ctx, transaccion, consultaSesion{sesionID: id})
-		if err != nil {
-			return nil, err
-		}
-		sesiones = append(sesiones, sesion)
 	}
 	if err := transaccion.Commit(); err != nil {
 		return nil, err

@@ -85,4 +85,4 @@ con asistencia de ambos (I17) y coordinación los aprueba en **Revisión de minu
 
 - **Nombre del curso** en el reporte, cuando el flujo D exponga un puerto o una API para leerlo.
 - **Reporte propio del tutor** (solo sus sesiones): se dejó para S4.
-- **Carga y latencia** de la generación (I23).
+- ~~**Carga y latencia** de la generación (I23).~~ Hecho en I23: ver `i23-carga-respaldo.md`.

@@ -4,7 +4,6 @@ import (
 	"context"
 	"crypto/rand"
 	"encoding/hex"
-	"errors"
 	"time"
 
 	dominio "uniapp/internal/domain/sesion"
@@ -32,17 +31,20 @@ func (s ServicioReporte) Generar(ctx context.Context, filtro FiltroReporte, coor
 	if err != nil {
 		return nil, err
 	}
+	ids := make([]string, len(sesiones))
+	for i, sesion := range sesiones {
+		ids[i] = sesion.ID()
+	}
+	// Una sola lectura de minutos para todo el periodo, si el repositorio lo
+	// permite (I23); las sesiones sin registro quedan con Minutos nil.
+	minutos, err := s.Minutos.VistaDeSesiones(ctx, ids, ahora)
+	if err != nil {
+		return nil, err
+	}
 	entradas := make([]EntradaReporte, 0, len(sesiones))
 	nombres := map[string]string{}
 	for _, sesion := range sesiones {
-		minutos, err := s.Minutos.Vista(ctx, sesion.ID(), ahora)
-		switch {
-		case errors.Is(err, dominio.ErrMinutosNoEncontrados):
-			minutos = nil
-		case err != nil:
-			return nil, err
-		}
-		entradas = append(entradas, EntradaReporte{Sesion: sesion, Minutos: minutos})
+		entradas = append(entradas, EntradaReporte{Sesion: sesion, Minutos: minutos[sesion.ID()]})
 
 		if _, conocido := nombres[sesion.TutorID()]; !conocido {
 			nombre, err := s.nombreDe(ctx, sesion.TutorID())

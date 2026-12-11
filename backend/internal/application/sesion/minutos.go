@@ -2,6 +2,7 @@ package sesion
 
 import (
 	"context"
+	"errors"
 	"time"
 
 	dominio "uniapp/internal/domain/sesion"
@@ -64,6 +65,50 @@ func (s ServicioMinutos) Vista(ctx context.Context, sesionID string, ahora time.
 	if err != nil {
 		return nil, err
 	}
+	return s.vistaDe(ctx, registro, ahora)
+}
+
+// LectorMinutosEnLote es un puerto opcional del repositorio de minutos: lee
+// los registros de varias sesiones de una vez. Las sesiones sin registro no
+// aparecen en el mapa. Si el repositorio no lo implementa, VistaDeSesiones
+// lee sesion por sesion (I23).
+type LectorMinutosEnLote interface {
+	MinutosDeSesiones(ctx context.Context, sesionIDs []string) (map[string]*RegistroMinutos, error)
+}
+
+// VistaDeSesiones aplica Vista a varias sesiones. Devuelve solo las que tienen
+// registro de minutos; no escribe nada.
+func (s ServicioMinutos) VistaDeSesiones(ctx context.Context, sesionIDs []string, ahora time.Time) (map[string]*RegistroMinutos, error) {
+	lector, enLote := s.Minutos.(LectorMinutosEnLote)
+	if !enLote {
+		vistas := make(map[string]*RegistroMinutos, len(sesionIDs))
+		for _, id := range sesionIDs {
+			registro, err := s.Vista(ctx, id, ahora)
+			if errors.Is(err, dominio.ErrMinutosNoEncontrados) {
+				continue
+			}
+			if err != nil {
+				return nil, err
+			}
+			vistas[id] = registro
+		}
+		return vistas, nil
+	}
+	registros, err := lector.MinutosDeSesiones(ctx, sesionIDs)
+	if err != nil {
+		return nil, err
+	}
+	vistas := make(map[string]*RegistroMinutos, len(registros))
+	for id, registro := range registros {
+		if vistas[id], err = s.vistaDe(ctx, registro, ahora); err != nil {
+			return nil, err
+		}
+	}
+	return vistas, nil
+}
+
+// vistaDe anula una copia en memoria si la reserva se cancelo.
+func (s ServicioMinutos) vistaDe(ctx context.Context, registro *RegistroMinutos, ahora time.Time) (*RegistroMinutos, error) {
 	if registro.Estado() == dominio.MinutosAnulados {
 		return registro, nil
 	}
