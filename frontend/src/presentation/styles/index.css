@@ -133,3 +133,91 @@
 .pagina-catalogo section { border:1px solid var(--borde); border-radius:.875rem; margin-top:1.25rem; padding:1.25rem 1.5rem; background:var(--bg); box-shadow:0 1px 2px rgb(0 0 0 / .05); }
 .pagina-catalogo section h2 { margin-top:0; }
 .perfil-publico { border:1px solid var(--borde); border-radius:.875rem; margin:1rem 0; padding:1.25rem; background:var(--bg); }
+
+/* El reset de Tailwind deja el selector de archivos sin fondo, borde ni padding.
+   Hacemos visible el botón nativo para que se pueda elegir un archivo. */
+input[type="file"] {
+  max-width: 100%;
+  color: var(--muted);
+}
+
+input[type="file"]::file-selector-button {
+  margin-inline-end: .75rem;
+  padding: .5rem .75rem;
+  border: 1px solid transparent;
+  border-radius: .375rem;
+  background: var(--accent);
+  color: var(--texto-sobre-accent);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+input[type="file"]::file-selector-button:hover {
+  background: var(--accent-fuerte);
+}
+
+input[type="file"]:focus-visible::file-selector-button {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Selector de documentos del expediente: input nativo oculto + lista visible
+   con opción de quitar cada archivo antes de enviar. */
+.entrada-archivos-oculta {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.selector-archivos {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .75rem;
+  margin-top: .35rem;
+}
+
+.lista-documentos {
+  list-style: none;
+  padding: 0;
+  margin: .6rem 0 0;
+  display: flex;
+  flex-direction: column;
+  gap: .4rem;
+}
+
+.lista-documentos li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .75rem;
+  padding: .45rem .65rem;
+  border: 1px solid var(--borde);
+  border-radius: .375rem;
+  background: var(--bg);
+}
+
+.lista-documentos li > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.quitar-documento {
+  flex: 0 0 auto;
+  padding: .2rem .55rem;
+  border: 1px solid currentColor;
+  background: transparent;
+  color: var(--err);
+  font-size: .8rem;
+}
+
+.quitar-documento:hover:not(:disabled) {
+  background: color-mix(in oklab, var(--err) 12%, transparent);
+}
