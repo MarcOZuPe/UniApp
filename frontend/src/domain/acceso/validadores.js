@@ -3,7 +3,8 @@ import { crearPolitica, crearPoliticaBasica } from './politicas.js';
 
 export { crearPolitica, crearPoliticaBasica, crearPoliticaEstricta } from './politicas.js';
 
-const CORREO_VALIDO = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+// Cada parte del dominio excluye el punto: sin solapamiento, la validación es lineal (sin backtracking).
+const CORREO_VALIDO = /^[^\s@]+@[^\s@.]+(?:\.[^\s@.]+)+$/;
 const DOMINIOS_INSTITUCIONALES = 'uni.edu.pe,uni.pe';
 
 export function validarRegistro(formularioRegistro, dominiosTutor = DOMINIOS_INSTITUCIONALES) {

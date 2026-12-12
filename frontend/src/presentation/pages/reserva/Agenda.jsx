@@ -144,7 +144,7 @@ export default function Agenda() {
       }
     }
 
-    cargar();
+    void cargar();
 
     return () => {
       activo = false;

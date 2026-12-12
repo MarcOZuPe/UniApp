@@ -39,7 +39,7 @@ export default function Recuperar() {
             onChange={actualizarCampo('email')}
             error={errorCorreo}
           />
-          <button>Enviar enlace</button>
+          <button type="submit">Enviar enlace</button>
         </form>
       )}
       <p><Link to="/ingreso">Volver a ingresar</Link></p>

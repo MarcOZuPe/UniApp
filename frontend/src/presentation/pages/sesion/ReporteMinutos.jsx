@@ -132,7 +132,7 @@ export default function ReporteMinutos({ api = reporteApi, guardarArchivo = guar
       {registros === null ? <p role="status">Cargando constancias…</p> : registros.length === 0 ? (
         <p>Aún no se ha descargado ningún reporte.</p>
       ) : (
-        <div role="region" aria-labelledby={`${ids}-constancias`} tabIndex={0}
+        <div role="region" aria-labelledby={`${ids}-constancias`} tabIndex={0} /* NOSONAR: región desplazable; el foco permite recorrerla con teclado (WCAG 2.1.1) */
           className="max-h-96 overflow-auto rounded-lg border border-stone-200 dark:border-stone-800">
           <table className="text-sm">
             <thead className="sticky top-0">

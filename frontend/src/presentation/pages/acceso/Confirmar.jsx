@@ -44,7 +44,7 @@ export default function Confirmar() {
       <p>Pulsa el botón para activar tu cuenta.</p>
       <form onSubmit={enviarConfirmacion}>
         {mensajeConfirmacion && <p className="error" role="alert">{mensajeConfirmacion}</p>}
-        <button disabled={estaEnviando}>
+        <button type="submit" disabled={estaEnviando}>
           {estaEnviando ? 'Confirmando…' : 'Confirmar mi correo'}
         </button>
       </form>

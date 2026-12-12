@@ -68,7 +68,7 @@ export default function SeccionMinutos({ sesion, usuario, api = minutosApi }) {
           {disputable && (
             <form onSubmit={evento => {
               evento.preventDefault();
-              ejecutar(() => api.disputar(sesion.id, motivo.trim()), 'Disputa registrada. Los minutos quedan congelados.');
+              void ejecutar(() => api.disputar(sesion.id, motivo.trim()), 'Disputa registrada. Los minutos quedan congelados.');
             }}>
               <label htmlFor="motivo-disputa">Motivo de la disputa</label>
               <textarea id="motivo-disputa" rows={3} value={motivo} onChange={e => setMotivo(e.target.value)} disabled={enviando} />
@@ -81,7 +81,7 @@ export default function SeccionMinutos({ sesion, usuario, api = minutosApi }) {
       ) : esTutor && finalizada ? (
         <form onSubmit={evento => {
           evento.preventDefault();
-          ejecutar(() => api.proponer(sesion.id, Number(minutos)), 'Minutos propuestos. Coordinación los revisará.');
+          void ejecutar(() => api.proponer(sesion.id, Number(minutos)), 'Minutos propuestos. Coordinación los revisará.');
         }}>
           <label htmlFor="minutos-dictados">Minutos realmente dictados</label>
           <input

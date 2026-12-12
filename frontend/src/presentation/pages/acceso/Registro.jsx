@@ -148,7 +148,7 @@ export default function Registro() {
         />
         {mensajeError && <p className="error" role="alert">{mensajeError}</p>}
         <p><small>Te enviaremos un enlace de confirmación válido por 30 minutos.</small></p>
-        <button>Crear cuenta</button>
+        <button type="submit">Crear cuenta</button>
       </form>
       <p>¿Ya tienes cuenta? <Link to="/ingreso">Ingresar</Link></p>
     </main>

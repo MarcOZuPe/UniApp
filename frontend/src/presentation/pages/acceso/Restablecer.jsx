@@ -63,7 +63,7 @@ export default function Restablecer() {
           error={erroresFormulario.confirmar}
         />
         {mensajeError && <p className="error" role="alert">{mensajeError}</p>}
-        <button>Guardar</button>
+        <button type="submit">Guardar</button>
       </form>
     </main>
   );

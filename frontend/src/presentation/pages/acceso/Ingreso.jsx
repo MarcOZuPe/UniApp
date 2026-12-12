@@ -49,7 +49,7 @@ export default function Ingreso() {
         <Campo etiqueta="Correo" type="email" autoComplete="username" value={formulario.email} onChange={actualizarCampo('email')} error={erroresFormulario.email} />
         <Campo etiqueta="Contraseña" type="password" autoComplete="current-password" value={formulario.clave} onChange={actualizarCampo('clave')} error={erroresFormulario.clave} />
         {mensajeError && <p className="error" role="alert">{mensajeError}</p>}
-        <button disabled={enviandoIngreso}>
+        <button type="submit" disabled={enviandoIngreso}>
           {enviandoIngreso ? 'Ingresando…' : 'Ingresar'}
         </button>
       </form>
