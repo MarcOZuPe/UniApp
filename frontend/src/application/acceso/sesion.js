@@ -5,8 +5,10 @@ export async function cargarSesion() {
   try {
     const usuario = await api.get('/api/auth/yo');
     guardarUsuarioEnSesion(usuario);
-  } catch {
-    cerrarSesionLocal();
+  } catch (error) {
+    if (error?.estado === 401) {
+      cerrarSesionLocal();
+    }
   }
 }
 

@@ -24,6 +24,17 @@ func (c *cancelacionesContadas) Cancelada(_ context.Context, reservaID string) (
 	return c.canceladas[reservaID], nil
 }
 
+func (c *cancelacionesContadas) Canceladas(_ context.Context, reservaIDs []string) (map[string]bool, error) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.llamadas++
+	estados := make(map[string]bool, len(reservaIDs))
+	for _, reservaID := range reservaIDs {
+		estados[reservaID] = c.canceladas[reservaID]
+	}
+	return estados, nil
+}
+
 func (c *cancelacionesContadas) totalLlamadas() int {
 	c.mu.Lock()
 	defer c.mu.Unlock()

@@ -6,11 +6,17 @@ import (
 	"fmt"
 	"io/fs"
 	"sort"
+	"time"
 
 	_ "github.com/lib/pq"
 )
 
-const maxConexionesAbiertas = 10
+const (
+	maxConexionesAbiertas  = 10
+	maxConexionesInactivas = 5
+	tiempoMaximoInactiva   = 5 * time.Minute
+	tiempoMaximoConexion   = 30 * time.Minute
+)
 
 func Abrir(urlConexion string) (*sql.DB, error) {
 	baseDatos, err := sql.Open("postgres", urlConexion)
@@ -18,6 +24,9 @@ func Abrir(urlConexion string) (*sql.DB, error) {
 		return nil, err
 	}
 	baseDatos.SetMaxOpenConns(maxConexionesAbiertas)
+	baseDatos.SetMaxIdleConns(maxConexionesInactivas)
+	baseDatos.SetConnMaxIdleTime(tiempoMaximoInactiva)
+	baseDatos.SetConnMaxLifetime(tiempoMaximoConexion)
 	return baseDatos, baseDatos.Ping()
 }
 

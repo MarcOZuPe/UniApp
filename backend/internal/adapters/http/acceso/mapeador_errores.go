@@ -2,6 +2,7 @@ package acceso
 
 import (
 	"errors"
+	"log"
 	"net/http"
 
 	vista "uniapp/internal/adapters/presentation/acceso"
@@ -58,6 +59,7 @@ func (mapeador *MapeadorDeErrores) Escribir(respuesta http.ResponseWriter, err e
 			return
 		}
 	}
+	log.Printf("error interno no reconocido: %v", err)
 	vista.EscribirError(respuesta, vista.RespuestaError{
 		Estado:  http.StatusInternalServerError,
 		Codigo:  "error_interno",

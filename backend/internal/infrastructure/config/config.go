@@ -86,6 +86,15 @@ func variableEntorno(clave, porDefecto string) string {
 	return porDefecto
 }
 
+func variableBooleana(clave, porDefecto string) (bool, error) {
+	valor := strings.TrimSpace(variableEntorno(clave, porDefecto))
+	booleano, err := strconv.ParseBool(valor)
+	if err != nil {
+		return false, fmt.Errorf("%s debe ser un booleano válido (true/false): %q", clave, valor)
+	}
+	return booleano, nil
+}
+
 func variableSecreta(clave string) (string, error) {
 	ruta := os.Getenv(clave + "_FILE")
 	if ruta == "" {
@@ -112,8 +121,16 @@ func Cargar() (Config, error) {
 		AnalisisAdjuntos:     variableEntorno("RESERVA_ATTACHMENTS_SCAN", "basico"),
 	}
 	origenes := origenesDe(variableEntorno("FRONTEND_ORIGIN", "http://localhost:5173"))
-	configuracion.CookieSegura, _ = strconv.ParseBool(variableEntorno("COOKIE_SECURE", "false"))
-	configuracion.SembrarSintetico, _ = strconv.ParseBool(variableEntorno("SEED_SYNTHETIC", "false"))
+	cookieSegura, err := variableBooleana("COOKIE_SECURE", "false")
+	if err != nil {
+		return configuracion, err
+	}
+	sembrarSintetico, err := variableBooleana("SEED_SYNTHETIC", "false")
+	if err != nil {
+		return configuracion, err
+	}
+	configuracion.CookieSegura = cookieSegura
+	configuracion.SembrarSintetico = sembrarSintetico
 	claveSMTP, err := variableSecreta("SMTP_PASSWORD")
 	if err != nil {
 		return configuracion, err

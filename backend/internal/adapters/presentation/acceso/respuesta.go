@@ -23,12 +23,23 @@ type RespuestaError struct {
 }
 
 func EscribirJSON(writer http.ResponseWriter, codigoEstado int, payload any) {
+	if payload == nil {
+		writer.Header().Set("Content-Type", "application/json; charset=utf-8")
+		writer.Header().Set("Cache-Control", "no-store")
+		writer.WriteHeader(codigoEstado)
+		return
+	}
+	cuerpo, err := json.Marshal(payload)
+	if err != nil {
+		EscribirJSON(writer, http.StatusInternalServerError, ErrorJSON{
+			Codigo: "serializacion", Mensaje: "No se pudo preparar la respuesta.",
+		})
+		return
+	}
 	writer.Header().Set("Content-Type", "application/json; charset=utf-8")
 	writer.Header().Set("Cache-Control", "no-store")
 	writer.WriteHeader(codigoEstado)
-	if payload != nil {
-		_ = json.NewEncoder(writer).Encode(payload)
-	}
+	_, _ = writer.Write(append(cuerpo, '\n'))
 }
 
 func EscribirError(writer http.ResponseWriter, detalle RespuestaError) {
@@ -75,8 +86,10 @@ func EscribirJSONCacheable(
 }
 
 func etiquetaCoincide(cabecera, etag string) bool {
+	etag = strings.TrimPrefix(strings.TrimSpace(etag), "W/")
 	for _, valor := range strings.Split(cabecera, ",") {
-		if strings.TrimSpace(valor) == etag || strings.TrimSpace(valor) == "*" {
+		valor = strings.TrimPrefix(strings.TrimSpace(valor), "W/")
+		if valor == etag || valor == "*" {
 			return true
 		}
 	}

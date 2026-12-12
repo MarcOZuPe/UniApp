@@ -100,6 +100,14 @@ export default function ExpedienteTutor() {
       setCamposError({ documentos: 'Cada archivo debe pesar como máximo 10 MB.' });
       return;
     }
+    const noEsPdf = documentos.find((archivo) => {
+      const nombre = String(archivo.name || '').toLowerCase();
+      return !nombre.endsWith('.pdf') || (archivo.type && archivo.type !== 'application/pdf');
+    });
+    if (noEsPdf) {
+      setCamposError({ documentos: 'Solo se aceptan archivos PDF.' });
+      return;
+    }
 
     const formularioDOM = evento.currentTarget;
     const formulario = new FormData(formularioDOM);

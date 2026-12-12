@@ -7,6 +7,9 @@ import (
 
 type Repositorio interface {
 	Guardar(context.Context, *Expediente) error
+	// GuardarYReemplazar guarda el expediente y devuelve los IDs de los
+	// documentos que reemplaza, para eliminarlos del almacen sin carreras.
+	GuardarYReemplazar(context.Context, *Expediente) ([]string, error)
 	PorTutor(context.Context, string) (*Expediente, error)
 	Pendientes(context.Context, string) ([]Expediente, error)
 	Aprobados(context.Context, string) ([]Expediente, error)

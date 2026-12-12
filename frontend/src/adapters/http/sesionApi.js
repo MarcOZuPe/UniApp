@@ -1,6 +1,6 @@
-import { crearClienteHttp } from '../../infrastructure/http/fetchClient.js';
+import { crearApiAutenticada } from './apiAcceso.js';
 
-const cliente = crearClienteHttp();
+const cliente = crearApiAutenticada();
 
 export function obtenerSesion(id) {
   return cliente.get(`/api/sesion/${encodeURIComponent(id)}`);

@@ -2,6 +2,8 @@ package acceso
 
 import (
 	"encoding/json"
+	"errors"
+	"io"
 	"net"
 	"net/http"
 	"strings"
@@ -28,6 +30,10 @@ func (base *controladorBase) decodificarCuerpo(writer http.ResponseWriter, reque
 	decodificador.DisallowUnknownFields()
 
 	if err := decodificador.Decode(destino); err != nil {
+		base.renderizarErrorDeLectura(writer)
+		return false
+	}
+	if err := decodificador.Decode(&struct{}{}); !errors.Is(err, io.EOF) {
 		base.renderizarErrorDeLectura(writer)
 		return false
 	}

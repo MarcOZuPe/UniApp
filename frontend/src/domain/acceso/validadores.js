@@ -1,4 +1,4 @@
-import { requiereCorreoInstitucional } from './roles.js';
+import { ROLES_REGISTRO, requiereCorreoInstitucional } from './roles.js';
 import { crearPolitica, crearPoliticaBasica } from './politicas.js';
 
 export { crearPolitica, crearPoliticaBasica, crearPoliticaEstricta } from './politicas.js';
@@ -11,6 +11,10 @@ export function validarRegistro(formularioRegistro, dominiosTutor = DOMINIOS_INS
   const erroresPorCampo = {};
   const email = normalizarEmail(formularioRegistro.email);
   const errorCorreo = validarCorreo(email);
+
+  if (!ROLES_REGISTRO.includes(formularioRegistro.rol)) {
+    erroresPorCampo.rol = 'Elige un rol válido para el registro.';
+  }
 
   if (errorCorreo) {
     erroresPorCampo.email = errorCorreo;

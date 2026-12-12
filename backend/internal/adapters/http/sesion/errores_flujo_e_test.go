@@ -27,6 +27,16 @@ func (r *reservasConmutables) Cancelada(_ context.Context, reservaID string) (bo
 	return r.canceladas[reservaID], nil
 }
 
+func (r *reservasConmutables) Canceladas(_ context.Context, reservaIDs []string) (map[string]bool, error) {
+	r.mutex.Lock()
+	defer r.mutex.Unlock()
+	estados := make(map[string]bool, len(reservaIDs))
+	for _, reservaID := range reservaIDs {
+		estados[reservaID] = r.canceladas[reservaID]
+	}
+	return estados, nil
+}
+
 func (r *reservasConmutables) cancelar(reservaID string) {
 	r.mutex.Lock()
 	defer r.mutex.Unlock()

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import Campo from '../../components/Campo.jsx';
 import {
@@ -51,6 +51,7 @@ export default function FormularioReserva() {
     autorizado: false,
     mensaje: '',
   });
+  const claveIdempotencia = useRef(null);
   const noDisponibles = slots.filter((slot) => !slot.disponible);
 
   useEffect(() => {
@@ -125,7 +126,9 @@ export default function FormularioReserva() {
     setEnviando(true);
     try {
       // La reserva se crea primero: si un adjunto falla, la reserva queda confirmada.
-      const creada = await crearReserva(datos, crearClaveIdempotencia());
+      if (!claveIdempotencia.current) claveIdempotencia.current = crearClaveIdempotencia();
+      const creada = await crearReserva(datos, claveIdempotencia.current);
+      claveIdempotencia.current = null;
       setReserva(creada);
       setFormulario(FORMULARIO_INICIAL);
       const resultados = [];
@@ -314,7 +317,9 @@ export default function FormularioReserva() {
 
         <div className="campo">
           <label htmlFor="adjuntos">Adjuntos (opcional)</label>
-          <input id="adjuntos" type="file" multiple onChange={elegirArchivos} />
+          <input id="adjuntos" type="file" multiple
+            accept=".pdf,.png,.jpg,.jpeg,.txt,.docx,application/pdf,image/png,image/jpeg,text/plain,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+            onChange={elegirArchivos} />
           <small>
             Hasta 5 archivos de 10 MB (PDF, PNG, JPG, TXT o DOCX). Se suben después de confirmar
             la reserva y pasan por cuarentena.

@@ -82,16 +82,23 @@ func (s *Servicio) Slots(ctx context.Context) ([]Disposicion, error) {
 	}
 	ahora := s.Ahora()
 	disposiciones := make([]Disposicion, 0, len(slots))
+	validos := make([]string, 0, len(slots))
+	for _, slot := range slots {
+		if MotivoPorTiempo(slot, ahora) == "" {
+			validos = append(validos, slot.ID)
+		}
+	}
+	ocupados := map[string]bool{}
+	if len(validos) > 0 {
+		ocupados, err = s.repositorio.SlotsTomados(ctx, validos)
+		if err != nil {
+			return nil, err
+		}
+	}
 	for _, slot := range slots {
 		motivo := MotivoPorTiempo(slot, ahora)
-		if motivo == "" {
-			tomado, err := s.repositorio.SlotTomado(ctx, slot.ID)
-			if err != nil {
-				return nil, err
-			}
-			if tomado {
-				motivo = ErrSlotOcupado.Error()
-			}
+		if motivo == "" && ocupados[slot.ID] {
+			motivo = ErrSlotOcupado.Error()
 		}
 		disposiciones = append(disposiciones, Disposicion{Slot: slot, Motivo: motivo})
 	}
@@ -128,6 +135,15 @@ func (s *Servicio) Reservar(ctx context.Context, escolarID string, datos DatosRe
 		case !errors.Is(err, ErrReservaNoEncontrada):
 			return nil, false, err
 		}
+	}
+	// Volver a comprobar justo antes de confirmar reduce la ventana de carrera
+	// con una revocacion concurrente de la autorizacion.
+	autorizado, err = s.autorizacion.AutorizacionVigente(ctx, escolarID)
+	if err != nil {
+		return nil, false, err
+	}
+	if !autorizado {
+		return nil, false, ErrSinAutorizacion
 	}
 	return s.repositorio.ReservarTransaccional(ctx, reserva, s.limites)
 }
@@ -234,13 +250,17 @@ func (s *Servicio) Adjuntar(ctx context.Context, usuarioID string, reservaID, no
 		_ = s.almacen.Eliminar(ctx, clave)
 		return nil, err
 	}
-	guardado, err := s.repositorio.AgregarAdjunto(ctx, reservaID, adjunto)
+	guardado, err := s.repositorio.AgregarAdjuntoConLimite(ctx, reservaID, adjunto, MaxAdjuntos)
 	if err != nil {
 		_ = s.almacen.Eliminar(ctx, clave)
 		return nil, err
 	}
-	if guardado.Estado == AdjuntoRechazado {
+	if guardado.ClaveAlmacenamiento != clave {
+		// Ya existia un adjunto identico: se conserva el original.
 		_ = s.almacen.Eliminar(ctx, clave)
+	}
+	if guardado.Estado == AdjuntoRechazado {
+		_ = s.almacen.Eliminar(ctx, guardado.ClaveAlmacenamiento)
 		guardado.ClaveAlmacenamiento = ""
 	}
 	return guardado, nil

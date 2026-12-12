@@ -40,6 +40,16 @@ func (repositorio RepositorioPostgres) GuardarTokenConfirmacion(ctx context.Cont
 	return err
 }
 
+func (repositorio RepositorioPostgres) UsuarioDeTokenConfirmacion(ctx context.Context, tokenHash []byte, momento time.Time) (string, error) {
+	var usuarioID string
+	err := repositorio.DB.QueryRowContext(ctx,
+		`SELECT usuario_id FROM tokens_confirmacion WHERE token_hash=$1 AND usado_en IS NULL AND expira_en > $2`, tokenHash, momento).Scan(&usuarioID)
+	if errors.Is(err, sql.ErrNoRows) {
+		return "", ErrTokenInvalido
+	}
+	return usuarioID, err
+}
+
 func (repositorio RepositorioPostgres) ConsumirTokenConfirmacion(ctx context.Context, tokenHash []byte, momento time.Time) (string, error) {
 	var usuarioID string
 	err := repositorio.DB.QueryRowContext(ctx,

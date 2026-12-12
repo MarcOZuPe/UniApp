@@ -29,8 +29,7 @@ func (s *Servicio) Presentar(ctx context.Context, tutorID string, datos DatosExp
 		return nil, err
 	}
 
-	anteriores, err := s.repositorio.PorTutor(ctx, tutorID)
-	if err != nil && !errors.Is(err, ErrNoEncontrado) {
+	if _, err := s.repositorio.PorTutor(ctx, tutorID); err != nil && !errors.Is(err, ErrNoEncontrado) {
 		return nil, err
 	}
 
@@ -47,16 +46,11 @@ func (s *Servicio) Presentar(ctx context.Context, tutorID string, datos DatosExp
 		expediente.Documentos[indice].ID = id
 	}
 
-	if err := s.repositorio.Guardar(ctx, expediente); err != nil {
+	reemplazados, err := s.repositorio.GuardarYReemplazar(ctx, expediente)
+	if err != nil {
 		return nil, errors.Join(err, s.eliminarDocumentos(context.Background(), guardados))
 	}
-	if anteriores != nil {
-		idsAnteriores := make([]string, 0, len(anteriores.Documentos))
-		for _, documento := range anteriores.Documentos {
-			idsAnteriores = append(idsAnteriores, documento.ID)
-		}
-		_ = s.eliminarDocumentos(context.Background(), idsAnteriores)
-	}
+	_ = s.eliminarDocumentos(context.Background(), reemplazados)
 	return Copiar(expediente), nil
 }
 

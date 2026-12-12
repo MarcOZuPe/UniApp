@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import Campo from '../../components/Campo.jsx';
 import { useFormulario } from '../../hooks/useFormulario.js';
@@ -27,6 +27,8 @@ export default function Registro() {
   const [enviandoReenvio, setEnviandoReenvio] = useState(false);
   const [facultades, setFacultades] = useState([]);
   const [errorFacultades, setErrorFacultades] = useState('');
+  const [enviandoRegistro, setEnviandoRegistro] = useState(false);
+  const registroEnCurso = useRef(false);
   const requiereCorreo = requiereCorreoInstitucional(formulario.rol);
   const requiereFacultad = formulario.rol === 'tutor';
   const ayudaCorreo = requiereCorreo
@@ -49,17 +51,23 @@ export default function Registro() {
 
   async function enviarRegistro(evento) {
     evento.preventDefault();
+    if (registroEnCurso.current) return;
     const erroresValidacion = validarRegistro(formulario, DOMINIOS_INSTITUCIONALES);
     setErroresFormulario(erroresValidacion);
     setMensajeError('');
     if (Object.keys(erroresValidacion).length) return;
 
+    registroEnCurso.current = true;
+    setEnviandoRegistro(true);
     try {
       await registrar(formulario);
       setRegistroCreado(true);
     } catch (errorRegistro) {
       setErroresFormulario(errorRegistro.campos || {});
       setMensajeError(errorRegistro.message);
+    } finally {
+      registroEnCurso.current = false;
+      setEnviandoRegistro(false);
     }
   }
 
@@ -148,7 +156,9 @@ export default function Registro() {
         />
         {mensajeError && <p className="error" role="alert">{mensajeError}</p>}
         <p><small>Te enviaremos un enlace de confirmación válido por 30 minutos.</small></p>
-        <button type="submit">Crear cuenta</button>
+        <button type="submit" disabled={enviandoRegistro}>
+          Crear cuenta
+        </button>
       </form>
       <p>¿Ya tienes cuenta? <Link to="/ingreso">Ingresar</Link></p>
     </main>

@@ -107,6 +107,14 @@ func (c CancelacionesFijas) Cancelada(_ context.Context, reservaID string) (bool
 	return c.canceladas[reservaID], nil
 }
 
+func (c CancelacionesFijas) Canceladas(_ context.Context, reservaIDs []string) (map[string]bool, error) {
+	estados := make(map[string]bool, len(reservaIDs))
+	for _, reservaID := range reservaIDs {
+		estados[reservaID] = c.canceladas[reservaID]
+	}
+	return estados, nil
+}
+
 // fixtureCancelaciones es el formato de backend/fixtures/sesion-cancelaciones.json.
 type fixtureCancelaciones struct {
 	ReservasCanceladas []string `json:"reservas_canceladas"`

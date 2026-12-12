@@ -43,11 +43,20 @@ func (servicio *ConfirmacionService) ReenviarConfirmacion(ctx context.Context, e
 }
 
 func (servicio *ConfirmacionService) ConfirmarCorreo(ctx context.Context, token string) error {
-	idUsuario, err := servicio.RepositorioTokens.ConsumirTokenConfirmacion(ctx, servicio.Tokens.Hash(token), servicio.Ahora())
+	tokenHash := servicio.Tokens.Hash(token)
+	idUsuario, err := servicio.RepositorioTokens.UsuarioDeTokenConfirmacion(ctx, tokenHash, servicio.Ahora())
 	if err != nil {
 		return err
 	}
+	if _, err := servicio.RepositorioUsuarios.UsuarioPorID(ctx, idUsuario); err != nil {
+		return err
+	}
+	// Marcar primero evita que la limpieza periodica borre la cuenta entre el
+	// consumo del token y la confirmacion.
 	if err := servicio.RepositorioUsuarios.MarcarCorreoConfirmado(ctx, idUsuario); err != nil {
+		return err
+	}
+	if _, err := servicio.RepositorioTokens.ConsumirTokenConfirmacion(ctx, tokenHash, servicio.Ahora()); err != nil {
 		return err
 	}
 	servicio.Bus.Notificar(Event{Nombre: CorreoConfirmado, Payload: map[string]any{"usuario_id": idUsuario, "rol": "-"}})

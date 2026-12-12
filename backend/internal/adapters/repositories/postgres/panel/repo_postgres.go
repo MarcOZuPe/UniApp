@@ -25,35 +25,35 @@ func (r RepositorioPostgres) Metricas(
 	err := r.DB.QueryRowContext(ctx, `
 		SELECT
 			(SELECT count(*) FROM reservas r
-			 JOIN usuarios tu ON tu.id::text = r.tutor_id
+			 JOIN usuarios tu ON tu.id = r.tutor_id::uuid
 			 WHERE tu.facultad_id = $2::smallint),
 			(SELECT count(*) FROM reservas r
-			 JOIN usuarios tu ON tu.id::text = r.tutor_id
+			 JOIN usuarios tu ON tu.id = r.tutor_id::uuid
 			 WHERE tu.facultad_id = $2::smallint AND r.estado = 'confirmada' AND r.inicio > $1),
 			(SELECT count(*) FROM reservas r
-			 JOIN usuarios tu ON tu.id::text = r.tutor_id
+			 JOIN usuarios tu ON tu.id = r.tutor_id::uuid
 			 WHERE tu.facultad_id = $2::smallint AND r.fin <= $1),
 			(SELECT count(*)
 			 FROM sesion_sesiones s
-			 JOIN reservas r ON r.id::text = s.reserva_id
-			 JOIN usuarios tu ON tu.id::text = r.tutor_id
+			 JOIN reservas r ON r.id = s.reserva_id
+			 JOIN usuarios tu ON tu.id = r.tutor_id::uuid
 			 WHERE tu.facultad_id = $2::smallint AND s.fin <= $1),
 			(SELECT count(DISTINCT a.sesion_id)
 			 FROM sesion_asistencias a
 			 JOIN sesion_sesiones s ON s.id = a.sesion_id
-			 JOIN reservas r ON r.id::text = s.reserva_id
-			 JOIN usuarios tu ON tu.id::text = r.tutor_id
+			 JOIN reservas r ON r.id = s.reserva_id
+			 JOIN usuarios tu ON tu.id = r.tutor_id::uuid
 			 WHERE tu.facultad_id = $2::smallint AND a.rol = 'escolar' AND s.fin <= $1),
 			(SELECT count(DISTINCT a.sesion_id)
 			 FROM sesion_asistencias a
 			 JOIN sesion_sesiones s ON s.id = a.sesion_id
-			 JOIN reservas r ON r.id::text = s.reserva_id
-			 JOIN usuarios tu ON tu.id::text = r.tutor_id
+			 JOIN reservas r ON r.id = s.reserva_id
+			 JOIN usuarios tu ON tu.id = r.tutor_id::uuid
 			 WHERE tu.facultad_id = $2::smallint AND a.rol = 'tutor' AND s.fin <= $1),
 			(SELECT COALESCE(SUM(EXTRACT(EPOCH FROM (s.fin - s.inicio)) / 3600.0), 0)
 			 FROM sesion_sesiones s
-			 JOIN reservas r ON r.id::text = s.reserva_id
-			 JOIN usuarios tu ON tu.id::text = r.tutor_id
+			 JOIN reservas r ON r.id = s.reserva_id
+			 JOIN usuarios tu ON tu.id = r.tutor_id::uuid
 			 WHERE tu.facultad_id = $2::smallint AND s.fin <= $1),
 			(SELECT count(*) FROM tutor_expedientes e
 			 JOIN usuarios tu ON tu.id = e.tutor_id

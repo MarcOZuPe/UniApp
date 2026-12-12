@@ -37,7 +37,10 @@ func (controlador *SesionControlador) ingreso(response http.ResponseWriter, requ
 }
 
 func (controlador *SesionControlador) salida(response http.ResponseWriter, request *http.Request) {
-	_ = controlador.servicio.Sesion.Salir(request.Context(), controlador.leerCookie(request))
+	if err := controlador.servicio.Sesion.Salir(request.Context(), controlador.leerCookie(request)); err != nil {
+		controlador.responderError(response, err)
+		return
+	}
 	http.SetCookie(response, controlador.cookieExpirada())
 	vista.EscribirJSON(response, http.StatusNoContent, nil)
 }

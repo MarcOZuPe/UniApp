@@ -5,6 +5,7 @@ import (
 	"errors"
 	"strings"
 	"time"
+	"unicode"
 	"unicode/utf8"
 )
 
@@ -64,6 +65,7 @@ var (
 // cuando exista I16, un adaptador de ese flujo, sin cambiar estas reglas.
 type EstadoReservas interface {
 	Cancelada(ctx context.Context, reservaID string) (bool, error)
+	Canceladas(ctx context.Context, reservaIDs []string) (map[string]bool, error)
 }
 
 // EntradaAuditoria es un hecho inmutable sobre el registro de minutos.
@@ -169,6 +171,9 @@ func (r *RegistroMinutos) Ajustar(coordinadorID string, minutos int, motivo stri
 	motivo, err := normalizarMotivo(motivo)
 	if err != nil {
 		return err
+	}
+	if r.estado == MinutosVerificados && r.verificados != nil && *r.verificados == minutos {
+		return ErrTransicionMinutos
 	}
 	r.verificar(AccionAjustar, coordinadorID, minutos, motivo, ahora)
 	return nil
@@ -294,9 +299,14 @@ func (r *RegistroMinutos) Clonar() *RegistroMinutos {
 	return &copia
 }
 
+// fueResuelto indica si la ultima accion que fijo el valor fue una resolucion.
+// Un ajuste posterior vuelve a habilitar la disputa sobre el nuevo valor.
 func (r *RegistroMinutos) fueResuelto() bool {
-	for _, e := range r.auditoria {
-		if e.accion == AccionResolver {
+	for i := len(r.auditoria) - 1; i >= 0; i-- {
+		switch r.auditoria[i].accion {
+		case AccionAprobar, AccionAjustar:
+			return false
+		case AccionResolver:
 			return true
 		}
 	}
@@ -341,6 +351,11 @@ func normalizarMotivo(motivo string) (string, error) {
 	if motivo == "" || !utf8.ValidString(motivo) || utf8.RuneCountInString(motivo) > MaxCaracteresMotivo {
 		return "", ErrMotivoInvalido
 	}
+	for _, r := range motivo {
+		if unicode.IsControl(r) && r != '\n' && r != '\t' {
+			return "", ErrMotivoInvalido
+		}
+	}
 	return motivo, nil
 }
 
@@ -383,6 +398,12 @@ func RestaurarRegistroMinutos(d DatosRegistroMinutos) (*RegistroMinutos, error) 
 	}
 	if d.Estado == MinutosVerificados && d.Verificados == nil {
 		return nil, ErrMinutosInvalidos
+	}
+	if d.Estado == MinutosEnDisputa && strings.TrimSpace(d.DisputadoPor) == "" {
+		return nil, ErrAuditoriaInconsistente
+	}
+	if d.Estado == MinutosPropuestos && (d.Verificados != nil || d.DisputadoPor != "") {
+		return nil, ErrAuditoriaInconsistente
 	}
 	if len(d.Auditoria) == 0 || d.Auditoria[0].Accion != AccionProponer {
 		return nil, ErrAuditoriaInconsistente

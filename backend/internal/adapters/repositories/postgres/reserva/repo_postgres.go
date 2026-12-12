@@ -141,7 +141,7 @@ func reservaPorClave(ctx context.Context, base consultaReserva, escolarID, clave
 
 func (r RepositorioPostgres) PorID(ctx context.Context, id string) (*Reserva, error) {
 	reserva, err := escanearReserva(r.DB.QueryRowContext(ctx, "SELECT "+columnasReserva+" FROM reservas WHERE id = $1", id))
-	if errors.Is(err, sql.ErrNoRows) {
+	if errors.Is(err, sql.ErrNoRows) || esIdentificadorInvalido(err) {
 		return nil, ErrReservaNoEncontrada
 	}
 	if err != nil {
@@ -208,6 +208,27 @@ func (r RepositorioPostgres) SlotTomado(ctx context.Context, slotID string) (boo
 	return tomado, err
 }
 
+func (r RepositorioPostgres) SlotsTomados(ctx context.Context, slotsID []string) (map[string]bool, error) {
+	ocupados := make(map[string]bool, len(slotsID))
+	if len(slotsID) == 0 {
+		return ocupados, nil
+	}
+	filas, err := r.DB.QueryContext(ctx,
+		"SELECT DISTINCT slot_id FROM reservas WHERE slot_id = ANY($1) AND estado = 'confirmada'", pq.Array(slotsID))
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = filas.Close() }()
+	for filas.Next() {
+		var slotID string
+		if err := filas.Scan(&slotID); err != nil {
+			return nil, err
+		}
+		ocupados[slotID] = true
+	}
+	return ocupados, filas.Err()
+}
+
 func (r RepositorioPostgres) ContarAdjuntos(ctx context.Context, reservaID string) (int, error) {
 	var total int
 	err := r.DB.QueryRowContext(ctx, "SELECT count(*) FROM reserva_adjuntos WHERE reserva_id = $1", reservaID).Scan(&total)
@@ -222,6 +243,54 @@ func (r RepositorioPostgres) AgregarAdjunto(ctx context.Context, reservaID strin
 	).Scan(&guardado.ID)
 	if err != nil {
 		return nil, traducirError(err)
+	}
+	return &guardado, nil
+}
+
+// AgregarAdjuntoConLimite bloquea la reserva, comprueba duplicados y cupo, e
+// inserta el adjunto dentro de la misma transaccion.
+func (r RepositorioPostgres) AgregarAdjuntoConLimite(ctx context.Context, reservaID string, adjunto *Adjunto, maximo int) (*Adjunto, error) {
+	tx, err := r.DB.BeginTx(ctx, nil)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = tx.Rollback() }()
+
+	var reservaBloqueada string
+	if err := tx.QueryRowContext(ctx, "SELECT id FROM reservas WHERE id = $1 FOR UPDATE", reservaID).Scan(&reservaBloqueada); err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return nil, ErrReservaNoEncontrada
+		}
+		return nil, err
+	}
+
+	existente, err := escanearAdjunto(tx.QueryRowContext(ctx,
+		"SELECT "+columnasAdjunto+" FROM reserva_adjuntos WHERE reserva_id = $1 AND huella = $2 LIMIT 1",
+		reservaID, adjunto.Huella))
+	if err == nil {
+		return existente, nil
+	}
+	if !errors.Is(err, sql.ErrNoRows) {
+		return nil, err
+	}
+
+	var total int
+	if err := tx.QueryRowContext(ctx, "SELECT count(*) FROM reserva_adjuntos WHERE reserva_id = $1", reservaID).Scan(&total); err != nil {
+		return nil, err
+	}
+	if total >= maximo {
+		return nil, ErrAdjuntosLlenos
+	}
+
+	guardado := *adjunto
+	if err := tx.QueryRowContext(ctx, "INSERT INTO reserva_adjuntos (reserva_id, nombre, tipo, tamano_bytes, estado, motivo, huella, clave_almacenamiento, creado_en) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING id",
+		reservaID, adjunto.Nombre, adjunto.Tipo, adjunto.TamanoBytes, string(adjunto.Estado), adjunto.Motivo,
+		adjunto.Huella, adjunto.ClaveAlmacenamiento, adjunto.CreadoEn,
+	).Scan(&guardado.ID); err != nil {
+		return nil, traducirError(err)
+	}
+	if err := tx.Commit(); err != nil {
+		return nil, err
 	}
 	return &guardado, nil
 }
@@ -455,4 +524,11 @@ func traducirError(err error) error {
 		}
 	}
 	return err
+}
+
+// esIdentificadorInvalido reconoce el error de PostgreSQL cuando un UUID mal
+// formado llega al driver: el recurso debe tratarse como inexistente.
+func esIdentificadorInvalido(err error) bool {
+	var errorPostgres *pq.Error
+	return errors.As(err, &errorPostgres) && errorPostgres.Code == "22P02"
 }

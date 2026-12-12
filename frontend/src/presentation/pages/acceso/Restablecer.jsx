@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import Campo from '../../components/Campo.jsx';
 import { useFormulario } from '../../hooks/useFormulario.js';
@@ -14,14 +14,19 @@ export default function Restablecer() {
   const [erroresFormulario, setErroresFormulario] = useState({});
   const [mensajeError, setMensajeError] = useState('');
   const [claveActualizada, setClaveActualizada] = useState(false);
+  const [guardando, setGuardando] = useState(false);
+  const envioEnCurso = useRef(false);
 
   async function enviarRestablecimiento(evento) {
     evento.preventDefault();
+    if (envioEnCurso.current) return;
     const erroresValidacion = validarRestablecer(formulario);
     setErroresFormulario(erroresValidacion);
     setMensajeError('');
     if (Object.keys(erroresValidacion).length) return;
 
+    envioEnCurso.current = true;
+    setGuardando(true);
     try {
       await restablecerClave({
         token: tokenRestablecimiento,
@@ -31,6 +36,9 @@ export default function Restablecer() {
     } catch (errorRestablecimiento) {
       setErroresFormulario(errorRestablecimiento.campos || {});
       setMensajeError(errorRestablecimiento.message);
+    } finally {
+      envioEnCurso.current = false;
+      setGuardando(false);
     }
   }
 
@@ -63,7 +71,9 @@ export default function Restablecer() {
           error={erroresFormulario.confirmar}
         />
         {mensajeError && <p className="error" role="alert">{mensajeError}</p>}
-        <button type="submit">Guardar</button>
+        <button type="submit" disabled={guardando}>
+          Guardar
+        </button>
       </form>
     </main>
   );

@@ -40,6 +40,16 @@ func (repositorio *RepositorioMemoria) GuardarTokenConfirmacion(_ context.Contex
 	return nil
 }
 
+func (repositorio *RepositorioMemoria) UsuarioDeTokenConfirmacion(_ context.Context, tokenHash []byte, momento time.Time) (string, error) {
+	repositorio.mu.Lock()
+	defer repositorio.mu.Unlock()
+	tokenConfirmacion := repositorio.tokensConfirmacion[string(tokenHash)]
+	if tokenConfirmacion == nil || tokenConfirmacion.usado || !momento.Before(tokenConfirmacion.ExpiraEn) {
+		return "", ErrTokenInvalido
+	}
+	return tokenConfirmacion.UsuarioID, nil
+}
+
 func (repositorio *RepositorioMemoria) ConsumirTokenConfirmacion(_ context.Context, tokenHash []byte, momento time.Time) (string, error) {
 	repositorio.mu.Lock()
 	defer repositorio.mu.Unlock()

@@ -13,6 +13,7 @@ const (
 
 type registroFallos struct {
 	intentos int
+	ultimo   time.Time
 	hasta    time.Time
 }
 
@@ -48,6 +49,7 @@ func (m *Memoria) RegistrarFallo(_ context.Context, email string) error {
 		m.fallos[email] = registro
 	}
 	registro.intentos++
+	registro.ultimo = m.ahora()
 	if registro.intentos >= maxFallos {
 		registro.hasta = m.ahora().Add(ventanaBloqueo)
 	}
@@ -65,5 +67,9 @@ func (m *Memoria) conteoVencido(registro *registroFallos) bool {
 	if registro == nil {
 		return true
 	}
-	return !m.ahora().Before(registro.hasta) && registro.intentos >= maxFallos
+	ahora := m.ahora()
+	if registro.intentos >= maxFallos {
+		return !ahora.Before(registro.hasta)
+	}
+	return ahora.Sub(registro.ultimo) > ventanaBloqueo
 }

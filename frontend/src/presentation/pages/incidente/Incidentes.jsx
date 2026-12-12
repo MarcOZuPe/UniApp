@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Link, useLocation } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 
 import {
   listarIncidentes,
@@ -20,7 +20,14 @@ import { useSesion } from '../../hooks/useSesion.js';
 import '../../styles/incidentes.css';
 
 function describirEstado(estado) {
-  return estado === 'revisado' ? 'Revisado por coordinación' : 'Pendiente de revisión';
+  switch (estado) {
+    case 'revisado':
+      return 'Revisado por coordinación';
+    case 'pendiente':
+      return 'Pendiente de revisión';
+    default:
+      return `Estado desconocido: ${estado || 'sin estado'}`;
+  }
 }
 
 function describirResultado(resultado) {
@@ -37,15 +44,16 @@ function describirReportante(incidente) {
 
 export default function Incidentes() {
   const { usuario } = useSesion();
-  const location = useLocation();
   const esCoordinador = ['coordinador', 'coordinador_general'].includes(usuario?.rol);
   const esApoderado = usuario?.rol === 'apoderado';
 
   const [incidentes, setIncidentes] = useState([]);
   const [cargando, setCargando] = useState(true);
   const [recarga, setRecarga] = useState(0);
-  const [mensaje, setMensaje] = useState(location.state?.mensaje ?? '');
+  const [mensaje, setMensaje] = useState('');
   const [errorGeneral, setErrorGeneral] = useState('');
+  const [pagina, setPagina] = useState(1);
+  const porPagina = 20;
 
   const [revisiones, setRevisiones] = useState({});
   const [erroresRevision, setErroresRevision] = useState({});
@@ -53,6 +61,8 @@ export default function Incidentes() {
   const [abiertos, setAbiertos] = useState(() => new Set());
   const [tutoresAbiertos, setTutoresAbiertos] = useState(() => new Set());
   const gruposPorTutor = useMemo(() => agruparPorTutor(incidentes), [incidentes]);
+  const totalPaginas = Math.max(1, Math.ceil(incidentes.length / porPagina));
+  const incidentesVisibles = incidentes.slice((pagina - 1) * porPagina, pagina * porPagina);
 
   useEffect(() => {
     let vigente = true;
@@ -209,6 +219,9 @@ export default function Incidentes() {
 
       {mensaje && <p className="incidente-exito" role="status">{mensaje}</p>}
       {errorGeneral && <p className="error" role="alert">{errorGeneral}</p>}
+      {errorGeneral && (
+        <p><button type="button" onClick={() => setRecarga((valor) => valor + 1)}>Reintentar</button></p>
+      )}
 
       <section aria-labelledby="titulo-reportes">
         <h2 id="titulo-reportes">{esCoordinador ? 'Reportes recibidos' : 'Mis reportes'}</h2>
@@ -254,7 +267,20 @@ export default function Incidentes() {
             })}
           </div>
         ) : (
-          <ul className="incidente-lista">{renderIncidentes(incidentes)}</ul>
+          <>
+            <ul className="incidente-lista">{renderIncidentes(incidentesVisibles)}</ul>
+            {incidentes.length > porPagina && (
+              <nav aria-label="Paginación de incidentes">
+                <button type="button" onClick={() => setPagina((actual) => Math.max(1, actual - 1))} disabled={pagina === 1}>
+                  Anterior
+                </button>
+                <span>Página {pagina} de {totalPaginas}</span>
+                <button type="button" onClick={() => setPagina((actual) => Math.min(totalPaginas, actual + 1))} disabled={pagina === totalPaginas}>
+                  Siguiente
+                </button>
+              </nav>
+            )}
+          </>
         )}
       </section>
 

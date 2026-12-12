@@ -31,6 +31,16 @@ func (c *cancelacionesE05) Cancelada(_ context.Context, reservaID string) (bool,
 	return c.canceladas[reservaID], nil
 }
 
+func (c *cancelacionesE05) Canceladas(_ context.Context, reservaIDs []string) (map[string]bool, error) {
+	c.mutex.Lock()
+	defer c.mutex.Unlock()
+	estados := make(map[string]bool, len(reservaIDs))
+	for _, reservaID := range reservaIDs {
+		estados[reservaID] = c.canceladas[reservaID]
+	}
+	return estados, nil
+}
+
 func (c *cancelacionesE05) cancelar(reservaID string) {
 	c.mutex.Lock()
 	defer c.mutex.Unlock()

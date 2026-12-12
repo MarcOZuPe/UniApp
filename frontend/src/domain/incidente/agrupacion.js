@@ -17,7 +17,8 @@ export function agruparPorTutor(incidentes) {
     if (incidente.estado === 'pendiente') grupo.pendientes += 1;
   }
   return Array.from(grupos.values()).sort(
-    (a, b) => b.pendientes - a.pendientes || a.tutorNombre.localeCompare(b.tutorNombre, 'es')
+    (a, b) => b.pendientes - a.pendientes ||
+      String(a.tutorNombre ?? '').localeCompare(String(b.tutorNombre ?? ''), 'es')
   );
 }
 

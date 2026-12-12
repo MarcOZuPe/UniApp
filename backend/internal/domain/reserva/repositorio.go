@@ -16,9 +16,11 @@ type Repositorio interface {
 	PorEscolar(ctx context.Context, escolarID string) ([]Reserva, error)
 	PorTutor(ctx context.Context, tutorID string) ([]Reserva, error) //Agregado para obtener reservas por tutor
 	SlotTomado(ctx context.Context, slotID string) (bool, error)
+	SlotsTomados(ctx context.Context, slotsID []string) (map[string]bool, error)
 
 	ContarAdjuntos(ctx context.Context, reservaID string) (int, error)
 	AgregarAdjunto(ctx context.Context, reservaID string, adjunto *Adjunto) (*Adjunto, error)
+	AgregarAdjuntoConLimite(ctx context.Context, reservaID string, adjunto *Adjunto, maximo int) (*Adjunto, error)
 	AdjuntosDe(ctx context.Context, reservaID string) ([]Adjunto, error)
 	AdjuntoPorID(ctx context.Context, reservaID, adjuntoID string) (*Adjunto, error)
 	ActualizarAdjunto(ctx context.Context, adjuntoID string, estado EstadoAdjunto, motivo string) error

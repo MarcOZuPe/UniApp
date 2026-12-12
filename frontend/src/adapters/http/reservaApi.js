@@ -1,4 +1,5 @@
 import { ErrorApi } from '../../infrastructure/http/fetchClient.js';
+import { almacenSesion } from '../../application/acceso/almacenSesion.js';
 
 // Cliente del flujo D. Reutiliza el ErrorApi compartido, pero maneja también multipart y
 // la cabecera Idempotency-Key, que el cliente de acceso no necesita.
@@ -28,7 +29,12 @@ export function crearApiReserva(implementacionFetch = (...argumentos) => fetch(.
       throw new ErrorApi(0, { codigo: 'red', mensaje: 'No hay conexión con el servidor.' });
     }
     const datos = await interpretar(respuesta);
-    if (!respuesta.ok) throw new ErrorApi(respuesta.status, datos);
+    if (!respuesta.ok) {
+      if (respuesta.status === 401) {
+        almacenSesion.set({ usuario: null, cargando: false });
+      }
+      throw new ErrorApi(respuesta.status, datos);
+    }
     return datos;
   }
 

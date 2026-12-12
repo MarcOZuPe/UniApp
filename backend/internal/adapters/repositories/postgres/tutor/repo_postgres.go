@@ -6,6 +6,8 @@ import (
 	"errors"
 	"fmt"
 	"time"
+
+	"github.com/lib/pq"
 )
 
 type RepositorioPostgres struct {
@@ -17,9 +19,14 @@ const columnasExpediente = `tutor_id, presentacion, cursos, experiencia, estado,
 	COALESCE((SELECT u.facultad_id::text FROM usuarios u WHERE u.id = tutor_expedientes.tutor_id), '')`
 
 func (r RepositorioPostgres) Guardar(ctx context.Context, expediente *Expediente) error {
+	_, err := r.GuardarYReemplazar(ctx, expediente)
+	return err
+}
+
+func (r RepositorioPostgres) GuardarYReemplazar(ctx context.Context, expediente *Expediente) ([]string, error) {
 	tx, err := r.DB.BeginTx(ctx, nil)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	defer func() { _ = tx.Rollback() }()
 
@@ -33,10 +40,23 @@ func (r RepositorioPostgres) Guardar(ctx context.Context, expediente *Expediente
 		expediente.TutorID, expediente.Presentacion, expediente.Cursos, expediente.Experiencia,
 		string(EstadoPendiente), expediente.PresentadoEn)
 	if err != nil {
-		return traducirErrorTutor(err)
+		return nil, traducirErrorTutor(err)
 	}
-	if _, err := tx.ExecContext(ctx, `DELETE FROM tutor_documentos WHERE tutor_id=$1`, expediente.TutorID); err != nil {
-		return traducirErrorTutor(err)
+	filas, err := tx.QueryContext(ctx, `DELETE FROM tutor_documentos WHERE tutor_id=$1 RETURNING id`, expediente.TutorID)
+	if err != nil {
+		return nil, traducirErrorTutor(err)
+	}
+	reemplazados := make([]string, 0)
+	for filas.Next() {
+		var id string
+		if err := filas.Scan(&id); err != nil {
+			filas.Close()
+			return nil, err
+		}
+		reemplazados = append(reemplazados, id)
+	}
+	if err := filas.Close(); err != nil {
+		return nil, err
 	}
 	for indice := range expediente.Documentos {
 		documento := &expediente.Documentos[indice]
@@ -46,16 +66,19 @@ func (r RepositorioPostgres) Guardar(ctx context.Context, expediente *Expediente
 			documento.ID, expediente.TutorID, documento.Nombre, documento.Tipo,
 			documento.Tamano, expediente.PresentadoEn).Scan(&documento.CreadoEn)
 		if err != nil {
-			return traducirErrorTutor(err)
+			return nil, traducirErrorTutor(err)
 		}
 	}
-	return tx.Commit()
+	if err := tx.Commit(); err != nil {
+		return nil, err
+	}
+	return reemplazados, nil
 }
 
 func (r RepositorioPostgres) PorTutor(ctx context.Context, tutorID string) (*Expediente, error) {
 	expediente, err := r.escanear(r.DB.QueryRowContext(ctx, `SELECT `+columnasExpediente+`
 		FROM tutor_expedientes WHERE tutor_id=$1`, tutorID))
-	if errors.Is(err, sql.ErrNoRows) {
+	if errors.Is(err, sql.ErrNoRows) || esIdentificadorInvalido(err) {
 		return nil, ErrNoEncontrado
 	}
 	if err != nil {
@@ -202,4 +225,11 @@ func traducirErrorTutor(err error) error {
 		return fmt.Errorf("tutor asociado no válido: %w", ErrExpedienteInvalido)
 	}
 	return err
+}
+
+// esIdentificadorInvalido reconoce el error de PostgreSQL cuando un UUID mal
+// formado llega al driver: el expediente debe tratarse como inexistente.
+func esIdentificadorInvalido(err error) bool {
+	var errorPostgres *pq.Error
+	return errors.As(err, &errorPostgres) && errorPostgres.Code == "22P02"
 }

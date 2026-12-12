@@ -71,15 +71,14 @@ func (alcance alcanceApoderado) Tutorias(ctx context.Context) ([]Tutoria, error)
 	if err != nil {
 		return nil, err
 	}
-	tutorias := make([]Tutoria, 0)
-	for _, escolar := range escolares {
-		delEscolar, err := alcance.repositorio.TutoriasDeEscolar(ctx, escolar.ID, alcance.ahora)
-		if err != nil {
-			return nil, err
-		}
-		tutorias = append(tutorias, delEscolar...)
+	if len(escolares) == 0 {
+		return []Tutoria{}, nil
 	}
-	return tutorias, nil
+	ids := make([]string, 0, len(escolares))
+	for _, escolar := range escolares {
+		ids = append(ids, escolar.ID)
+	}
+	return alcance.repositorio.TutoriasDeEscolares(ctx, ids, alcance.ahora)
 }
 
 func (alcance alcanceApoderado) Filtrar(ctx context.Context) (Filtro, bool, error) {

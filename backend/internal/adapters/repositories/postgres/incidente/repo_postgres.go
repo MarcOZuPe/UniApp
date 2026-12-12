@@ -25,6 +25,14 @@ func (r RepositorioPostgres) TutoriasDeEscolar(
 	escolarID string,
 	ahora time.Time,
 ) ([]Tutoria, error) {
+	return r.TutoriasDeEscolares(ctx, []string{escolarID}, ahora)
+}
+
+func (r RepositorioPostgres) TutoriasDeEscolares(
+	ctx context.Context,
+	escolaresID []string,
+	ahora time.Time,
+) ([]Tutoria, error) {
 	filas, err := r.DB.QueryContext(ctx, `
 		SELECT r.id, r.escolar_id, u.nombre_uso, r.tutor_id, r.tutor_nombre,
 		       COALESCE(tu.facultad_id::text, ''), r.curso, r.inicio, r.fin,
@@ -32,15 +40,15 @@ func (r RepositorioPostgres) TutoriasDeEscolar(
 		           SELECT 1
 		           FROM sesion_sesiones s
 		           JOIN sesion_asistencias a ON a.sesion_id = s.id
-		           WHERE s.reserva_id = r.id::text
-		             AND a.usuario_id = r.escolar_id::text
+		           WHERE s.reserva_id = r.id
+		             AND a.usuario_id::uuid = r.escolar_id
 		             AND a.rol = 'escolar'
 		       )
 		FROM reservas r
 		JOIN usuarios u ON u.id = r.escolar_id
-		JOIN usuarios tu ON tu.id::text = r.tutor_id
-		WHERE r.escolar_id = $1 AND r.estado = 'confirmada' AND r.fin <= $2
-		ORDER BY r.inicio DESC, r.id`, escolarID, ahora.UTC())
+		JOIN usuarios tu ON tu.id = r.tutor_id::uuid
+		WHERE r.escolar_id = ANY($1) AND r.estado = 'confirmada' AND r.fin <= $2
+		ORDER BY r.inicio DESC, r.id`, pq.Array(escolaresID), ahora.UTC())
 	if err != nil {
 		return nil, err
 	}
@@ -73,13 +81,13 @@ func (r RepositorioPostgres) TutoriaDeEscolar(
 		           SELECT 1
 		           FROM sesion_sesiones s
 		           JOIN sesion_asistencias a ON a.sesion_id = s.id
-		           WHERE s.reserva_id = r.id::text
-		             AND a.usuario_id = r.escolar_id::text
+		           WHERE s.reserva_id = r.id
+		             AND a.usuario_id::uuid = r.escolar_id
 		             AND a.rol = 'escolar'
 		       )
 		FROM reservas r
 		JOIN usuarios u ON u.id = r.escolar_id
-		JOIN usuarios tu ON tu.id::text = r.tutor_id
+		JOIN usuarios tu ON tu.id = r.tutor_id::uuid
 		WHERE r.id = $1 AND r.escolar_id = $2 AND r.estado = 'confirmada' AND r.fin <= $3`,
 		reservaID, escolarID, ahora.UTC(),
 	).Scan(
@@ -179,7 +187,7 @@ func (r RepositorioPostgres) PorID(ctx context.Context, incidenteID string) (*In
 		FROM incidentes i
 		JOIN usuarios e ON e.id = i.escolar_id
 		WHERE i.id = $1`, incidenteID))
-	if errors.Is(err, sql.ErrNoRows) {
+	if errors.Is(err, sql.ErrNoRows) || esIdentificadorInvalido(err) {
 		return nil, ErrIncidenteNoEncontrado
 	}
 	if err != nil {
@@ -343,4 +351,11 @@ func escanearIncidente(fila escaneador) (*Incidente, error) {
 		incidente.RevisadoEn = &momento
 	}
 	return &incidente, nil
+}
+
+// esIdentificadorInvalido reconoce el error de PostgreSQL cuando un UUID mal
+// formado llega al driver: el recurso debe tratarse como inexistente.
+func esIdentificadorInvalido(err error) bool {
+	var errorPostgres *pq.Error
+	return errors.As(err, &errorPostgres) && errorPostgres.Code == "22P02"
 }

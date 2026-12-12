@@ -67,7 +67,7 @@ func (repositorio RepositorioOutboxPostgres) Resolver(ctx context.Context, entre
 
 func (repositorio RepositorioOutboxPostgres) CorreoDe(ctx context.Context, usuarioID string) (string, error) {
 	var correo string
-	err := repositorio.DB.QueryRowContext(ctx, "SELECT email FROM usuarios WHERE id::text=$1", usuarioID).Scan(&correo)
+	err := repositorio.DB.QueryRowContext(ctx, "SELECT email FROM usuarios WHERE id=$1::uuid", usuarioID).Scan(&correo)
 	return correo, err
 }
 

@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 
 import { usePanelEscolares } from '../../hooks/usePanelEscolares.js';
@@ -146,6 +147,18 @@ function DetalleEscolar({ vinculacion, autorizacion }) {
 }
 
 function HistorialAutorizaciones({ historial, cargando, nombreEscolar }) {
+  const [pagina, setPagina] = useState(1);
+  const porPagina = 20;
+
+  useEffect(() => {
+    setPagina(1);
+  }, [historial]);
+
+  const totalPaginas = historial ? Math.max(1, Math.ceil(historial.length / porPagina)) : 1;
+  const visibles = historial
+    ? historial.slice((pagina - 1) * porPagina, pagina * porPagina)
+    : [];
+
   return (
     <section
       className="historial-autorizaciones"
@@ -172,7 +185,7 @@ function HistorialAutorizaciones({ historial, cargando, nombreEscolar }) {
             </tr>
           </thead>
           <tbody>
-            {historial.map((autorizacion) => (
+            {visibles.map((autorizacion) => (
               <tr key={autorizacion.id}>
                 <td>
                   <time dateTime={autorizacion.creada_en}>
@@ -188,6 +201,17 @@ function HistorialAutorizaciones({ historial, cargando, nombreEscolar }) {
             ))}
           </tbody>
         </table>
+      )}
+      {historial && historial.length > porPagina && (
+        <nav aria-label="Paginación del historial">
+          <button type="button" onClick={() => setPagina((actual) => Math.max(1, actual - 1))} disabled={pagina === 1}>
+            Anterior
+          </button>
+          <span>Página {pagina} de {totalPaginas}</span>
+          <button type="button" onClick={() => setPagina((actual) => Math.min(totalPaginas, actual + 1))} disabled={pagina === totalPaginas}>
+            Siguiente
+          </button>
+        </nav>
       )}
     </section>
   );

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 
 import {
@@ -23,6 +23,7 @@ export default function GestionarCatalogo() {
   const [procesando, setProcesando] = useState(false);
   const [error, setError] = useState('');
   const [confirmacion, setConfirmacion] = useState('');
+  const decisionEnCurso = useRef(false);
 
   const cargar = useCallback(async () => {
     setError('');
@@ -83,6 +84,8 @@ export default function GestionarCatalogo() {
   }
 
   async function decidir(curso, estado) {
+    if (decisionEnCurso.current) return;
+    decisionEnCurso.current = true;
     setError('');
     setConfirmacion('');
     const motivo = motivos[curso.id] || '';
@@ -94,6 +97,8 @@ export default function GestionarCatalogo() {
       await cargar();
     } catch (fallo) {
       setError(fallo.message);
+    } finally {
+      decisionEnCurso.current = false;
     }
   }
 

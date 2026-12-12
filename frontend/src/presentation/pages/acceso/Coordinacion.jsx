@@ -56,20 +56,22 @@ function usePanelCoordinacion() {
   useEffect(() => {
     let consultaVigente = true;
 
-    Promise.all([
+    Promise.allSettled([
       obtenerPanelCoordinacion(),
       obtenerMetricasCoordinacion(),
       listarAuditoriaCoordinacion(50),
-    ])
-      .then(([panelRecibido, metricasRecibidas, auditoriaRecibida]) => {
-        if (!consultaVigente) return;
-        setPanel(panelRecibido);
-        setMetricas(metricasRecibidas);
-        setAuditoria(auditoriaRecibida?.eventos ?? []);
-      })
-      .catch((errorConsulta) => {
-        if (consultaVigente) setMensajeError(errorConsulta.message);
-      });
+    ]).then(([panelRecibido, metricasRecibidas, auditoriaRecibida]) => {
+      if (!consultaVigente) return;
+      if (panelRecibido.status === 'fulfilled') setPanel(panelRecibido.value);
+      if (metricasRecibidas.status === 'fulfilled') setMetricas(metricasRecibidas.value);
+      if (auditoriaRecibida.status === 'fulfilled') {
+        setAuditoria(auditoriaRecibida.value?.eventos ?? []);
+      }
+      const errores = [panelRecibido, metricasRecibidas, auditoriaRecibida]
+        .filter((resultado) => resultado.status === 'rejected')
+        .map((resultado) => resultado.reason?.message || 'No se pudo cargar una sección.');
+      setMensajeError(errores.join(' '));
+    });
 
     return () => {
       consultaVigente = false;
@@ -84,6 +86,7 @@ function PanelCoordinacion({ panel }) {
     <section aria-labelledby="titulo-panel">
       <h2 id="titulo-panel">{panel.mensaje}</h2>
       <p><Link to="/coordinacion/tutores">Revisar expedientes de tutores</Link></p>
+      <p><Link to="/coordinacion/minutos">Revisión de minutos</Link></p>
       <p><Link to="/coordinacion/tutores/aprobados">Ver expedientes aprobados</Link></p>
       <p><Link to="/coordinacion/catalogo">Importar y aprobar el catálogo escolar</Link></p>
     </section>

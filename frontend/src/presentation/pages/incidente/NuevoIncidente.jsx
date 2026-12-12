@@ -189,13 +189,14 @@ export default function NuevoIncidente() {
                 value={formulario.descripcion}
                 onChange={(evento) => cambiarCampo('descripcion', evento.target.value)}
                 aria-invalid={Boolean(errores.descripcion)}
+                aria-describedby={errores.descripcion ? 'error-descripcion' : undefined}
               />
             </label>
             <small>{formulario.descripcion.trim().length}/2000 caracteres</small>
-            {errores.descripcion && <p className="error">{errores.descripcion}</p>}
+            {errores.descripcion && <p className="error" id="error-descripcion">{errores.descripcion}</p>}
 
             <label className="campo" htmlFor="incidente-evidencias">
-              <span>Evidencias obligatorias (PDF, JPG o PNG)</span>
+              <span>Evidencias obligatorias (documento PDF o imagen JPG/PNG)</span>
               <input
                 id="incidente-evidencias"
                 ref={inputEvidencias}
@@ -208,7 +209,7 @@ export default function NuevoIncidente() {
             </label>
             <small>
               De 1 a {MAX_EVIDENCIAS} archivos, hasta 10 MB cada uno. Solo se acepta
-              contenido PDF, JPG o PNG.
+              contenido compatible con el formato declarado.
             </small>
             {errores.evidencias && <p className="error" role="alert">{errores.evidencias}</p>}
 

@@ -93,13 +93,33 @@ func (repositorio RepositorioPostgres) DesactivarUsuario(ctx context.Context, us
 }
 
 func (repositorio RepositorioPostgres) ActualizarClave(ctx context.Context, usuarioID, claveHash string) error {
-	_, err := repositorio.DB.ExecContext(ctx, `UPDATE usuarios SET clave_hash=$2 WHERE id=$1`, usuarioID, claveHash)
-	return err
+	resultado, err := repositorio.DB.ExecContext(ctx, `UPDATE usuarios SET clave_hash=$2 WHERE id=$1`, usuarioID, claveHash)
+	if err != nil {
+		return err
+	}
+	filas, err := resultado.RowsAffected()
+	if err != nil {
+		return err
+	}
+	if filas == 0 {
+		return ErrNoEncontrado
+	}
+	return nil
 }
 
 func (repositorio RepositorioPostgres) MarcarCorreoConfirmado(ctx context.Context, usuarioID string) error {
-	_, err := repositorio.DB.ExecContext(ctx, `UPDATE usuarios SET correo_confirmado=TRUE WHERE id=$1`, usuarioID)
-	return err
+	resultado, err := repositorio.DB.ExecContext(ctx, `UPDATE usuarios SET correo_confirmado=TRUE WHERE id=$1`, usuarioID)
+	if err != nil {
+		return err
+	}
+	filas, err := resultado.RowsAffected()
+	if err != nil {
+		return err
+	}
+	if filas == 0 {
+		return ErrNoEncontrado
+	}
+	return nil
 }
 
 func (repositorio RepositorioPostgres) RegistrarIngreso(ctx context.Context, usuarioID string, momento time.Time) error {
