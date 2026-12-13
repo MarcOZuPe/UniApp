@@ -164,11 +164,11 @@ export default function RevisionMinutos({ api = minutosApi }) {
   useEffect(() => { cargar(); }, [cargar]);
 
   return (
-    <main className="pagina-sesion">
+    <main className="pagina-sesion" aria-labelledby="titulo-revision-minutos">
       <p><Link to="/coordinacion">Volver a coordinación</Link></p>
       <header className="sesion-encabezado">
         <p className="sesion-sobrelinea">FLUJO E · MINUTOS VERIFICADOS</p>
-        <h1>Revisión de minutos</h1>
+        <h1 id="titulo-revision-minutos">Revisión de minutos</h1>
         <p>Propuestos y en disputa. Los minutos solo suman al total después de tu verificación.</p>
       </header>
       {cargando ? <p role="status">Cargando...</p> : pendientes.length === 0 ? (

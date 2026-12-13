@@ -89,8 +89,8 @@ export default function ReporteMinutos({ api = reporteApi, guardarArchivo = guar
   }
 
   return (
-    <main className="pagina-reporte">
-      <h1>Reporte de minutos</h1>
+    <main className="pagina-reporte" aria-labelledby="titulo-reporte-minutos">
+      <h1 id="titulo-reporte-minutos">Reporte de minutos</h1>
       <p>Descarga en CSV o PDF los minutos de un periodo de hasta {MAX_DIAS_REPORTE} días. Los escolares aparecen seudonimizados y solo suman los minutos verificados.</p>
 
       <p role="note" className="rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-950 dark:border-amber-700 dark:bg-amber-950/40 dark:text-amber-100">

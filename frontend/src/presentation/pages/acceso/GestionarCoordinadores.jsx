@@ -90,8 +90,8 @@ export default function GestionarCoordinadores() {
   }
 
   return (
-    <main className="pagina-coordinacion">
-      <h1>Gestionar coordinadores</h1>
+    <main className="pagina-coordinacion" aria-labelledby="titulo-gestionar-coordinadores">
+      <h1 id="titulo-gestionar-coordinadores">Gestionar coordinadores</h1>
       <p>
         Solo la coordinación general puede crear o eliminar cuentas de coordinación.
         Al eliminar una cuenta se revoca su acceso y sus sesiones activas.
@@ -104,41 +104,47 @@ export default function GestionarCoordinadores() {
       <section aria-labelledby="titulo-nuevo-coordinador">
         <h2 id="titulo-nuevo-coordinador">Nuevo coordinador</h2>
         <form onSubmit={crear} noValidate>
-          <label className="campo">
+          <label className="campo" htmlFor="coordinador-email">
             <span>Correo</span>
             <input
+              id="coordinador-email"
               type="email"
               autoComplete="email"
               value={formulario.email}
               onChange={(evento) => cambiarCampo('email', evento.target.value)}
               aria-invalid={Boolean(errores.email)}
+              aria-describedby={errores.email ? 'error-coordinador-email' : undefined}
             />
           </label>
-          {errores.email && <p className="error">{errores.email}</p>}
+          {errores.email && <p className="error" id="error-coordinador-email">{errores.email}</p>}
 
-          <label className="campo">
+          <label className="campo" htmlFor="coordinador-nombre">
             <span>Nombre de uso</span>
             <input
+              id="coordinador-nombre"
               value={formulario.nombre_uso}
               maxLength={60}
               onChange={(evento) => cambiarCampo('nombre_uso', evento.target.value)}
               aria-invalid={Boolean(errores.nombre_uso)}
+              aria-describedby={errores.nombre_uso ? 'error-coordinador-nombre' : undefined}
             />
           </label>
-          {errores.nombre_uso && <p className="error">{errores.nombre_uso}</p>}
+          {errores.nombre_uso && <p className="error" id="error-coordinador-nombre">{errores.nombre_uso}</p>}
 
-          <label className="campo">
+          <label className="campo" htmlFor="coordinador-clave">
             <span>Clave inicial</span>
             <input
+              id="coordinador-clave"
               type="password"
               autoComplete="new-password"
               value={formulario.clave}
               onChange={(evento) => cambiarCampo('clave', evento.target.value)}
               aria-invalid={Boolean(errores.clave)}
+              aria-describedby={errores.clave ? 'error-coordinador-clave' : 'ayuda-coordinador-clave'}
             />
           </label>
-          {errores.clave && <p className="error">{errores.clave}</p>}
-          <small>Se aplica la política estricta de claves de coordinación.</small>
+          {errores.clave && <p className="error" id="error-coordinador-clave">{errores.clave}</p>}
+          <small id="ayuda-coordinador-clave">Se aplica la política estricta de claves de coordinación.</small>
 
           <button type="submit" disabled={enviando}>
             {enviando ? 'Creando…' : 'Crear coordinador'}
