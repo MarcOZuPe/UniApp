@@ -115,8 +115,8 @@ type decoradorOrigen struct {
 
 func (decorador *decoradorOrigen) ServeHTTP(respuesta http.ResponseWriter, peticion *http.Request) {
 	if cambiaEstado(peticion.Method) {
-		origen := peticion.Header.Get("Origin")
-		if origen != "" && !decorador.permite(origen) && !mismoOrigen(origen, peticion.Host) {
+		origen := origenDePeticion(peticion)
+		if origen == "" || (!decorador.permite(origen) && !mismoOrigen(origen, peticion.Host)) {
 			vista.EscribirError(respuesta, vista.RespuestaError{
 				Estado:  http.StatusForbidden,
 				Codigo:  "origen_no_permitido",
@@ -126,6 +126,24 @@ func (decorador *decoradorOrigen) ServeHTTP(respuesta http.ResponseWriter, petic
 		}
 	}
 	decorador.siguiente.ServeHTTP(respuesta, peticion)
+}
+
+// origenDePeticion obtiene el origen declarado por Origin o, si el navegador
+// no lo envía, por Referer. Una petición que cambia estado sin ninguno de los
+// dos no se acepta: es la defensa CSRF además de la cookie SameSite=Strict.
+func origenDePeticion(peticion *http.Request) string {
+	if origen := strings.TrimSpace(peticion.Header.Get("Origin")); origen != "" {
+		return origen
+	}
+	referer := strings.TrimSpace(peticion.Header.Get("Referer"))
+	if referer == "" {
+		return ""
+	}
+	urlReferer, err := url.Parse(referer)
+	if err != nil || urlReferer.Host == "" || (urlReferer.Scheme != "http" && urlReferer.Scheme != "https") {
+		return ""
+	}
+	return urlReferer.Scheme + "://" + urlReferer.Host
 }
 
 func (decorador *decoradorOrigen) permite(origen string) bool {

@@ -54,6 +54,9 @@ func (servicio *PerfilService) CambiarClave(
 	); err != nil {
 		return err
 	}
+	// Endurecimiento I19: un cambio de clave revoca explicitamente todas las
+	// sesiones del usuario, no solo los tokens por la huella de la clave.
+	_ = servicio.RepositorioSesiones.EliminarSesionesDeUsuario(ctx, usuario.ID)
 	_ = servicio.RepositorioLogs.RegistrarLogSistema(ctx, LogSistema{
 		Categoria: CategoriaSeguridad,
 		Evento:    "clave.cambiada",

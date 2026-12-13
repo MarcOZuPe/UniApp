@@ -1122,6 +1122,132 @@ paths:
         '400': { description: Límite inválido }
         '401': { description: Sin sesión }
         '403': { description: Rol sin permiso administracion:acceder }
+  /api/administracion/retencion/politicas:
+    get:
+      tags: [I19-administracion]
+      security: [{ sesion: [] }]
+      summary: Listar plazos de retención aprobados
+      responses:
+        '200':
+          description: Políticas de retención
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  politicas:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        tipo: { type: string, enum: [evidencias_incidente, adjuntos_reserva, documentos_tutor, sesiones_expiradas] }
+                        plazo_dias: { type: integer }
+                        aprobada_por: { type: string }
+                        aprobada_en: { type: string, format: date-time }
+                        actualizada_en: { type: string, format: date-time }
+        '401': { description: Sin sesión }
+        '403': { description: Rol sin permiso administracion:acceder }
+  /api/administracion/retencion/politicas/{tipo}:
+    put:
+      tags: [I19-administracion]
+      security: [{ sesion: [] }]
+      summary: Aprobar un nuevo plazo de retención
+      parameters:
+        - { name: tipo, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [plazo_dias]
+              properties:
+                plazo_dias: { type: integer, minimum: 1, maximum: 3650 }
+      responses:
+        '200': { description: Política aprobada y auditada }
+        '400': { description: JSON inválido }
+        '401': { description: Sin sesión }
+        '403': { description: Rol sin permiso administracion:acceder }
+        '422': { description: Tipo o plazo inválido }
+  /api/administracion/retencion/excepciones:
+    get:
+      tags: [I19-administracion]
+      security: [{ sesion: [] }]
+      summary: Listar excepciones de retención
+      parameters:
+        - { name: tipo, in: query, required: false, schema: { type: string } }
+      responses:
+        '200': { description: Excepciones auditadas }
+        '401': { description: Sin sesión }
+        '403': { description: Rol sin permiso administracion:acceder }
+    post:
+      tags: [I19-administracion]
+      security: [{ sesion: [] }]
+      summary: Crear una excepción auditada
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [tipo, referencia_id, motivo, expira_en]
+              properties:
+                tipo: { type: string }
+                referencia_id: { type: string }
+                motivo: { type: string, minLength: 10, maxLength: 500 }
+                expira_en: { type: string, format: date-time }
+      responses:
+        '201': { description: Excepción creada y auditada }
+        '400': { description: JSON inválido }
+        '401': { description: Sin sesión }
+        '403': { description: Rol sin permiso administracion:acceder }
+        '404': { description: El tipo no tiene política aprobada }
+        '422': { description: Datos de la excepción inválidos }
+  /api/administracion/retencion/excepciones/{id}:
+    delete:
+      tags: [I19-administracion]
+      security: [{ sesion: [] }]
+      summary: Revocar una excepción
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      responses:
+        '204': { description: Excepción revocada y auditada }
+        '401': { description: Sin sesión }
+        '403': { description: Rol sin permiso administracion:acceder }
+        '404': { description: Excepción inexistente o ya revocada }
+  /api/administracion/retencion/ejecutar:
+    post:
+      tags: [I19-administracion]
+      security: [{ sesion: [] }]
+      summary: Ejecutar el job de retención y auditar el resultado
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                tipo: { type: string }
+      responses:
+        '200':
+          description: Conteo de datos eliminados por tipo
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  resultados:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        tipo: { type: string }
+                        eliminados: { type: integer }
+                        excluidos: { type: integer }
+        '400': { description: JSON inválido }
+        '401': { description: Sin sesión }
+        '403': { description: Rol sin permiso administracion:acceder }
+        '404': { description: Falta una política aprobada }
   /api/tutor/salud:
     get: { tags: [B-tutor], summary: Estado del flujo B, responses: { '200': { description: OK } } }
   /api/tutor/mi-expediente:

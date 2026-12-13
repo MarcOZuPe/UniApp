@@ -55,6 +55,10 @@ func (servicio *SesionService) UsuarioDeSesion(ctx context.Context, token string
 		}
 		return nil, err
 	}
+	if !registrada.ExpiraEn.After(servicio.Ahora()) {
+		_ = servicio.RepositorioSesiones.EliminarSesion(ctx, servicio.Tokens.Hash(token))
+		return nil, ErrNoEncontrado
+	}
 	sesion, err := servicio.TokensSesion.Verificar(token, servicio.Ahora())
 	if err != nil {
 		return nil, ErrNoEncontrado

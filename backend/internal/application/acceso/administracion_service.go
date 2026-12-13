@@ -85,7 +85,9 @@ func (servicio *AdministracionService) EliminarGeneral(
 	if err := servicio.RepositorioUsuarios.DesactivarUsuario(ctx, usuario.ID); err != nil {
 		return err
 	}
-	// El middleware comprueba Activo en cada petición; no hay sesión que borrar.
+	_ = servicio.RepositorioSesiones.EliminarSesionesDeUsuario(ctx, usuario.ID)
+	// El middleware comprueba Activo en cada petición, pero la sesión también
+	// se borra para que una cookie robada no siga viva en la tabla.
 	servicio.registrarLog(ctx, EventoAdministracion{
 		Origen: origen, Nombre: "coordinador_general.eliminado",
 		CoordinadorID: usuario.ID, FacultadID: usuario.FacultadID,
