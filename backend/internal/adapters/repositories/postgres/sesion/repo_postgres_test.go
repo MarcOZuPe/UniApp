@@ -48,12 +48,15 @@ func prepararPostgresSesionAislado(t *testing.T) (*sql.DB, context.Context) {
 	if _, err := db.ExecContext(ctx, "SET search_path TO pg_temp"); err != nil {
 		t.Fatal("no se pudo aislar el esquema")
 	}
-	for _, nombre := range []string{"005_sesion.up.sql", "011_sesion_ausencias.up.sql", "012_sesion_resultados.up.sql"} {
+	for _, nombre := range []string{"005_sesion.up.sql", "011b_sesion_ausencias.up.sql", "012_sesion_resultados.up.sql"} {
 		migracion, err := migrations.FS.ReadFile(nombre)
 		if err != nil {
 			t.Fatal(err)
 		}
 		sqlTemporal := strings.ReplaceAll(string(migracion), "CREATE TABLE", "CREATE TEMP TABLE")
+		// Las tablas temporales no incluyen reservas; la FK se valida en la
+		// migración real y aquí solo se prueba el repositorio de sesiones.
+		sqlTemporal = strings.ReplaceAll(sqlTemporal, "REFERENCES reservas(id)", "")
 		if _, err := db.ExecContext(ctx, sqlTemporal); err != nil {
 			t.Fatal("no se pudieron crear tablas temporales")
 		}
@@ -64,7 +67,7 @@ func prepararPostgresSesionAislado(t *testing.T) (*sql.DB, context.Context) {
 func TestI05PostgresPersistenciaAislada(t *testing.T) {
 	db, ctx := prepararPostgresSesionAislado(t)
 	inicio := time.Date(2026, 10, 20, 15, 0, 0, 0, time.UTC)
-	s, err := NuevaSesion("sesion-test-aislada", "reserva-test-aislada", "tutor-test", "escolar-test", inicio, inicio.Add(time.Hour))
+	s, err := NuevaSesion("sesion-test-aislada", uuidPrueba("reserva-test-aislada"), "tutor-test", "escolar-test", inicio, inicio.Add(time.Hour))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -102,7 +105,7 @@ func TestI05PostgresPersistenciaAislada(t *testing.T) {
 func TestI11PostgresAusenciaAislada(t *testing.T) {
 	db, ctx := prepararPostgresSesionAislado(t)
 	inicio := time.Date(2026, 10, 20, 15, 0, 0, 0, time.UTC)
-	s, err := NuevaSesion("sesion-i11", "reserva-i11", "tutor", "escolar", inicio, inicio.Add(time.Hour))
+	s, err := NuevaSesion("sesion-i11", uuidPrueba("reserva-i11"), "tutor", "escolar", inicio, inicio.Add(time.Hour))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -148,7 +151,7 @@ func TestI11PostgresAusenciaAislada(t *testing.T) {
 func TestI11PostgresResultadoAislado(t *testing.T) {
 	db, ctx := prepararPostgresSesionAislado(t)
 	inicio := time.Date(2026, 10, 20, 15, 0, 0, 0, time.UTC)
-	s, err := NuevaSesion("resultado-i11", "reserva-resultado-i11", "tutor", "escolar", inicio, inicio.Add(time.Hour))
+	s, err := NuevaSesion("resultado-i11", uuidPrueba("reserva-resultado-i11"), "tutor", "escolar", inicio, inicio.Add(time.Hour))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -187,7 +190,7 @@ func TestI11PostgresResultadoAislado(t *testing.T) {
 func TestI11PostgresRehidrataDatosHistoricosFueraDePlazo(t *testing.T) {
 	db, ctx := prepararPostgresSesionAislado(t)
 	inicio := time.Date(2026, 10, 20, 15, 0, 0, 0, time.UTC)
-	s, err := NuevaSesion("historica-i11", "reserva-historica-i11", "tutor", "escolar", inicio, inicio.Add(time.Hour))
+	s, err := NuevaSesion("historica-i11", uuidPrueba("reserva-historica-i11"), "tutor", "escolar", inicio, inicio.Add(time.Hour))
 	if err != nil {
 		t.Fatal(err)
 	}

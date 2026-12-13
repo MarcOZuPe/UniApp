@@ -57,7 +57,9 @@ func TestI17PostgresMinutosYAuditoria(t *testing.T) {
 	ctx := context.Background()
 	inicio := time.Date(2026, 11, 10, 15, 0, 0, 0, time.UTC)
 	sesiones := RepositorioPostgres{DB: db}
-	s, err := NuevaSesion("sesion-i17-pg", "reserva-i17-pg", "tutor-pg", "escolar-pg", inicio, inicio.Add(DuracionSesion))
+	reservaID := uuidPrueba("reserva-i17-pg")
+	reservaParaSesion(t, db, ctx, reservaID, inicio)
+	s, err := NuevaSesion("sesion-i17-pg", reservaID, "tutor-pg", "escolar-pg", inicio, inicio.Add(DuracionSesion))
 	if err != nil {
 		t.Fatal(err)
 	}
