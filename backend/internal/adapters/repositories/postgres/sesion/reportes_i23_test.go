@@ -20,7 +20,9 @@ func TestI23PostgresLecturaEnLoteIgualALaIndividual(t *testing.T) {
 	desde := time.Date(2026, 11, 1, 5, 0, 0, 0, time.UTC)
 
 	crear := func(id string, inicio time.Time) *Sesion {
-		s, err := NuevaSesion(id, "reserva-"+id, "tutor-lote", "escolar-"+id, inicio, inicio.Add(DuracionSesion))
+		reservaID := uuidPrueba("reserva-" + id)
+		reservaParaSesion(t, db, ctx, reservaID, inicio)
+		s, err := NuevaSesion(id, reservaID, "tutor-lote", "escolar-"+id, inicio, inicio.Add(DuracionSesion))
 		if err != nil {
 			t.Fatal(err)
 		}
