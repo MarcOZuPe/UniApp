@@ -10,6 +10,8 @@ import (
 	modelo "uniapp/internal/application/sesion"
 )
 
+const mensajeDebeIniciarSesion = "Debes iniciar sesion."
+
 type Controlador struct {
 	repositorio     modelo.Repositorio
 	origenPermitido string
@@ -64,7 +66,7 @@ func (controlador *Controlador) consultar(response http.ResponseWriter, request 
 	usuario := ctrlAcceso.UsuarioDe(request.Context())
 	if usuario == nil {
 		responderError(response, detalleErrorHTTP{
-			estado: http.StatusUnauthorized, codigo: "no_autenticado", mensaje: "Debes iniciar sesion.",
+			estado: http.StatusUnauthorized, codigo: "no_autenticado", mensaje: mensajeDebeIniciarSesion,
 		})
 		return
 	}
@@ -110,7 +112,7 @@ func (controlador *Controlador) declarar(response http.ResponseWriter, request *
 	usuario := ctrlAcceso.UsuarioDe(request.Context())
 	if usuario == nil {
 		responderError(response, detalleErrorHTTP{
-			estado: http.StatusUnauthorized, codigo: "no_autenticado", mensaje: "Debes iniciar sesion.",
+			estado: http.StatusUnauthorized, codigo: "no_autenticado", mensaje: mensajeDebeIniciarSesion,
 		})
 		return
 	}
@@ -140,7 +142,7 @@ func (controlador *Controlador) consultarPorReserva(response http.ResponseWriter
 	usuario := ctrlAcceso.UsuarioDe(request.Context())
 	if usuario == nil {
 		responderError(response, detalleErrorHTTP{
-			estado: http.StatusUnauthorized, codigo: "no_autenticado", mensaje: "Debes iniciar sesion.",
+			estado: http.StatusUnauthorized, codigo: "no_autenticado", mensaje: mensajeDebeIniciarSesion,
 		})
 		return
 	}
