@@ -188,3 +188,61 @@ func TestRetencionRechazaPeticionSinOrigenYJSONAdicional(t *testing.T) {
 		t.Fatalf("JSON adicional debe rechazarse: %d %s", extra.Code, extra.Body)
 	}
 }
+
+func TestRetencionRutasAdicionalesYErrores(t *testing.T) {
+	entorno := nuevoEntornoI19(t)
+	if respuesta := solicitarI19(t, entorno.manejador, http.MethodPut,
+		"/api/administracion/retencion/politicas/evidencias_incidente", `{"plazo_dias":90}`, entorno.administrar, true, ""); respuesta.Code != http.StatusOK {
+		t.Fatalf("aprobar política inicial: %d %s", respuesta.Code, respuesta.Body)
+	}
+	if respuesta := solicitarI19(t, entorno.manejador, http.MethodGet,
+		"/api/administracion/retencion/excepciones", "", entorno.administrar, true, ""); respuesta.Code != http.StatusOK {
+		t.Fatalf("listar excepciones: %d %s", respuesta.Code, respuesta.Body)
+	}
+	if respuesta := solicitarI19(t, entorno.manejador, http.MethodGet,
+		"/api/administracion/retencion/excepciones?tipo=evidencias_incidente", "", entorno.administrar, true, ""); respuesta.Code != http.StatusOK {
+		t.Fatalf("listar excepciones por tipo: %d %s", respuesta.Code, respuesta.Body)
+	}
+	if respuesta := solicitarI19(t, entorno.manejador, http.MethodPut,
+		"/api/administracion/retencion/politicas/evidencias_incidente", `{"plazo_dias":0}`, entorno.administrar, true, ""); respuesta.Code != http.StatusUnprocessableEntity {
+		t.Fatalf("plazo inválido: %d %s", respuesta.Code, respuesta.Body)
+	}
+	if respuesta := solicitarI19(t, entorno.manejador, http.MethodPut,
+		"/api/administracion/retencion/politicas/otro", `{"plazo_dias":30}`, entorno.administrar, true, ""); respuesta.Code != http.StatusUnprocessableEntity {
+		t.Fatalf("tipo inválido: %d %s", respuesta.Code, respuesta.Body)
+	}
+	if respuesta := solicitarI19(t, entorno.manejador, http.MethodPost,
+		"/api/administracion/retencion/excepciones", `{`, entorno.administrar, true, ""); respuesta.Code != http.StatusBadRequest {
+		t.Fatalf("excepción JSON inválida: %d %s", respuesta.Code, respuesta.Body)
+	}
+	if respuesta := solicitarI19(t, entorno.manejador, http.MethodPost,
+		"/api/administracion/retencion/excepciones",
+		`{"tipo":"evidencias_incidente","referencia_id":"ev-1","motivo":"corto","expira_en":"2027-01-12T10:00:00Z"}`,
+		entorno.administrar, true, ""); respuesta.Code != http.StatusUnprocessableEntity {
+		t.Fatalf("excepción inválida: %d %s", respuesta.Code, respuesta.Body)
+	}
+	if respuesta := solicitarI19(t, entorno.manejador, http.MethodDelete,
+		"/api/administracion/retencion/excepciones/no-numero", "", entorno.administrar, true, ""); respuesta.Code != http.StatusNotFound {
+		t.Fatalf("id inválido: %d %s", respuesta.Code, respuesta.Body)
+	}
+	if respuesta := solicitarI19(t, entorno.manejador, http.MethodDelete,
+		"/api/administracion/retencion/excepciones/9999", "", entorno.administrar, true, ""); respuesta.Code != http.StatusNotFound {
+		t.Fatalf("excepción inexistente: %d %s", respuesta.Code, respuesta.Body)
+	}
+	if respuesta := solicitarI19(t, entorno.manejador, http.MethodPost,
+		"/api/administracion/retencion/ejecutar", `{"tipo":"otro"}`, entorno.administrar, true, ""); respuesta.Code != http.StatusUnprocessableEntity {
+		t.Fatalf("ejecutar tipo inválido: %d %s", respuesta.Code, respuesta.Body)
+	}
+	if respuesta := solicitarI19(t, entorno.manejador, http.MethodPost,
+		"/api/administracion/retencion/ejecutar", "", entorno.administrar, true, ""); respuesta.Code != http.StatusNotFound {
+		t.Fatalf("ejecutar sin políticas completas: %d %s", respuesta.Code, respuesta.Body)
+	}
+	if respuesta := solicitarI19(t, entorno.manejador, http.MethodGet,
+		"/api/administracion/retencion/politicas", "", nil, true, ""); respuesta.Code != http.StatusUnauthorized {
+		t.Fatalf("sin sesión: %d %s", respuesta.Code, respuesta.Body)
+	}
+	if respuesta := solicitarI19(t, entorno.manejador, http.MethodPut,
+		"/api/administracion/retencion/politicas/evidencias_incidente", `{"plazo_dias":30}`, entorno.administrar, false, ""); respuesta.Code != http.StatusForbidden {
+		t.Fatalf("sin origen: %d %s", respuesta.Code, respuesta.Body)
+	}
+}
