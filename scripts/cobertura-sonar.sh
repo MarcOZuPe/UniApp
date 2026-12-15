@@ -34,6 +34,9 @@ echo "Backend: perfil de cobertura"
   -coverprofile="$SALIDA/backend/coverage.out" >"$SALIDA/backend/backend-tests.log" 2>&1)
 if [ -f "$SALIDA/backend/coverage.out" ]; then
   (cd "$RAIZ/backend" && go tool cover -func="$SALIDA/backend/coverage.out") | tail -1 | tee "$SALIDA/backend/backend-resumen.txt"
+  # Go escribe rutas con el módulo (uniapp/...); SonarQube 9.9 las busca desde
+  # la raíz del repositorio (backend/...).
+  sed -i -E 's#^uniapp/#backend/#' "$SALIDA/backend/coverage.out"
 else
   echo "No se genero el perfil de backend" >&2
 fi
