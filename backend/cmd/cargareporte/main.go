@@ -161,44 +161,59 @@ func sembrar(ctx context.Context, db *sql.DB, total int) error {
 	inicioCarga := time.Now()
 	creadas := 0
 	for i := 0; i < total; i++ {
-		id := fmt.Sprintf("%s%05d", prefijoSesion, i)
-		if _, err := sesiones.SesionPorID(ctx, id); err == nil {
-			continue
-		}
-		tutor := uuidSintetico(1, i%tutoresCarga)
-		escolar := uuidSintetico(2, i%escolaresCarga)
-		// 30 dias x 10 franjas de 1 hora (8:00 a 17:00 de Lima).
-		dia, franja := (i/10)%30, i%10
-		inicio := desdeCarga.AddDate(0, 0, dia).Add(time.Duration(8+franja) * time.Hour)
-		sesion, err := modelo.NuevaSesion(id, "i23-r-"+id[len(prefijoSesion):], tutor, escolar, inicio, inicio.Add(modelo.DuracionSesion))
+		creada, err := sembrarSesion(ctx, sesiones, minutos, i)
 		if err != nil {
-			return fmt.Errorf("%s: %w", id, err)
+			return err
 		}
-		if err := sesiones.CrearSesion(ctx, sesion); err != nil {
-			return fmt.Errorf("%s: %w", id, err)
-		}
-		if _, err := sesiones.DeclararAsistencia(ctx, id, tutor, inicio.Add(2*time.Minute)); err != nil {
-			return fmt.Errorf("%s asistencia tutor: %w", id, err)
-		}
-		creadas++
-		if i%10 == 9 {
-			continue // sin asistencia del escolar: no hay minutos
-		}
-		if _, err := sesiones.DeclararAsistencia(ctx, id, escolar, inicio.Add(3*time.Minute)); err != nil {
-			return fmt.Errorf("%s asistencia escolar: %w", id, err)
-		}
-		fin := inicio.Add(modelo.DuracionSesion)
-		if _, err := minutos.Proponer(ctx, id, tutor, 40+i%21, fin.Add(10*time.Minute)); err != nil {
-			return fmt.Errorf("%s proponer: %w", id, err)
-		}
-		if i%10 < 7 {
-			if _, err := minutos.Aprobar(ctx, id, coordinadorCarga, fin.Add(time.Hour)); err != nil {
-				return fmt.Errorf("%s aprobar: %w", id, err)
-			}
+		if creada {
+			creadas++
 		}
 	}
 	fmt.Printf("sembrar: %d sesiones nuevas (de %d pedidas) en %s\n", creadas, total, time.Since(inicioCarga).Round(time.Millisecond))
 	return nil
+}
+
+func sembrarSesion(
+	ctx context.Context,
+	sesiones sesionRepo.RepositorioPostgres,
+	minutos modelo.ServicioMinutos,
+	i int,
+) (bool, error) {
+	id := fmt.Sprintf("%s%05d", prefijoSesion, i)
+	if _, err := sesiones.SesionPorID(ctx, id); err == nil {
+		return false, nil
+	}
+	tutor := uuidSintetico(1, i%tutoresCarga)
+	escolar := uuidSintetico(2, i%escolaresCarga)
+	// 30 dias x 10 franjas de 1 hora (8:00 a 17:00 de Lima).
+	dia, franja := (i/10)%30, i%10
+	inicio := desdeCarga.AddDate(0, 0, dia).Add(time.Duration(8+franja) * time.Hour)
+	sesion, err := modelo.NuevaSesion(id, "i23-r-"+id[len(prefijoSesion):], tutor, escolar, inicio, inicio.Add(modelo.DuracionSesion))
+	if err != nil {
+		return false, fmt.Errorf("%s: %w", id, err)
+	}
+	if err := sesiones.CrearSesion(ctx, sesion); err != nil {
+		return false, fmt.Errorf("%s: %w", id, err)
+	}
+	if _, err := sesiones.DeclararAsistencia(ctx, id, tutor, inicio.Add(2*time.Minute)); err != nil {
+		return false, fmt.Errorf("%s asistencia tutor: %w", id, err)
+	}
+	if i%10 == 9 {
+		return true, nil // sin asistencia del escolar: no hay minutos
+	}
+	if _, err := sesiones.DeclararAsistencia(ctx, id, escolar, inicio.Add(3*time.Minute)); err != nil {
+		return false, fmt.Errorf("%s asistencia escolar: %w", id, err)
+	}
+	fin := inicio.Add(modelo.DuracionSesion)
+	if _, err := minutos.Proponer(ctx, id, tutor, 40+i%21, fin.Add(10*time.Minute)); err != nil {
+		return false, fmt.Errorf("%s proponer: %w", id, err)
+	}
+	if i%10 < 7 {
+		if _, err := minutos.Aprobar(ctx, id, coordinadorCarga, fin.Add(time.Hour)); err != nil {
+			return false, fmt.Errorf("%s aprobar: %w", id, err)
+		}
+	}
+	return true, nil
 }
 
 // --- medir ---
@@ -223,61 +238,100 @@ func medir(ctx context.Context, db *sql.DB, w io.Writer, repeticiones, calentami
 	if err := ambiente(ctx, db, w); err != nil {
 		return err
 	}
+	escribirCabeceraMedicion(w, repeticiones, calentamiento, registrar)
+	opciones := opcionesMedicion{repeticiones: repeticiones, calentamiento: calentamiento, niveles: niveles, registrar: registrar}
+	for _, formato := range []modelo.FormatoReporte{modelo.FormatoCSV, modelo.FormatoPDF} {
+		if err := medirFormato(ctx, w, servicio, filtro, formato, opciones); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func escribirCabeceraMedicion(w io.Writer, repeticiones, calentamiento int, registrar bool) {
 	fmt.Fprintf(w, "\nPeriodo %s a %s (todos los tutores) · %d reportes por fila · %d de calentamiento · constancia: %v\n\n",
 		desdeCarga.Format("2006-01-02"), hastaCarga.Format("2006-01-02"), repeticiones, calentamiento, registrar)
 	fmt.Fprintln(w, "| Formato | Concurrencia | Filas | Tamaño | Generar p50 | Exportar p50 | Constancia p50 | Total p50 | Total p95 | Total máx | Reportes/s |")
 	fmt.Fprintln(w, "|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|")
+}
 
-	for _, formato := range []modelo.FormatoReporte{modelo.FormatoCSV, modelo.FormatoPDF} {
-		exportador, err := presentacion.ExportadorPara(formato)
+type opcionesMedicion struct {
+	repeticiones, calentamiento int
+	niveles                     []int
+	registrar                   bool
+}
+
+func medirFormato(
+	ctx context.Context,
+	w io.Writer,
+	servicio modelo.ServicioReporte,
+	filtro modelo.FiltroReporte,
+	formato modelo.FormatoReporte,
+	opciones opcionesMedicion,
+) error {
+	exportador, err := presentacion.ExportadorPara(formato)
+	if err != nil {
+		return err
+	}
+	una := func() (medicion, error) {
+		return medirUna(ctx, servicio, exportador, filtro, formato, opciones.registrar)
+	}
+	for i := 0; i < opciones.calentamiento; i++ {
+		if _, err := una(); err != nil {
+			return err
+		}
+	}
+	for _, nivel := range opciones.niveles {
+		resultados, duracion, err := enParalelo(opciones.repeticiones, nivel, una)
 		if err != nil {
 			return err
 		}
-		una := func() (medicion, error) {
-			var m medicion
-			t0 := time.Now()
-			reporte, err := servicio.Generar(ctx, filtro, coordinadorCarga, ahoraCarga)
-			if err != nil {
-				return m, err
-			}
-			t1 := time.Now()
-			contenido, err := exportador.Exportar(reporte)
-			if err != nil {
-				return m, err
-			}
-			t2 := time.Now()
-			if registrar {
-				if _, err := servicio.RegistrarDescarga(ctx, reporte, formato, contenido); err != nil {
-					return m, err
-				}
-			}
-			t3 := time.Now()
-			m = medicion{generar: t1.Sub(t0), exportar: t2.Sub(t1), registrar: t3.Sub(t2), total: t3.Sub(t0),
-				filas: len(reporte.Filas), bytes: len(contenido)}
-			return m, nil
-		}
-		for i := 0; i < calentamiento; i++ {
-			if _, err := una(); err != nil {
-				return err
-			}
-		}
-		for _, nivel := range niveles {
-			resultados, duracion, err := enParalelo(repeticiones, nivel, una)
-			if err != nil {
-				return err
-			}
-			fmt.Fprintf(w, "| %s | %d | %d | %s | %s | %s | %s | %s | %s | %s | %.1f |\n",
-				strings.ToUpper(string(formato)), nivel, resultados[0].filas, tamano(resultados[0].bytes),
-				ms(percentil(resultados, 50, func(m medicion) time.Duration { return m.generar })),
-				ms(percentil(resultados, 50, func(m medicion) time.Duration { return m.exportar })),
-				ms(percentil(resultados, 50, func(m medicion) time.Duration { return m.registrar })),
-				ms(percentil(resultados, 50, func(m medicion) time.Duration { return m.total })),
-				ms(percentil(resultados, 95, func(m medicion) time.Duration { return m.total })),
-				ms(percentil(resultados, 100, func(m medicion) time.Duration { return m.total })),
-				float64(len(resultados))/duracion.Seconds())
-		}
+		escribirFilaMedicion(w, formato, nivel, resultados, duracion)
 	}
 	return nil
+}
+
+func medirUna(
+	ctx context.Context,
+	servicio modelo.ServicioReporte,
+	exportador modelo.ExportadorReporte,
+	filtro modelo.FiltroReporte,
+	formato modelo.FormatoReporte,
+	registrar bool,
+) (medicion, error) {
+	var m medicion
+	t0 := time.Now()
+	reporte, err := servicio.Generar(ctx, filtro, coordinadorCarga, ahoraCarga)
+	if err != nil {
+		return m, err
+	}
+	t1 := time.Now()
+	contenido, err := exportador.Exportar(reporte)
+	if err != nil {
+		return m, err
+	}
+	t2 := time.Now()
+	if registrar {
+		if _, err := servicio.RegistrarDescarga(ctx, reporte, formato, contenido); err != nil {
+			return m, err
+		}
+	}
+	t3 := time.Now()
+	m = medicion{generar: t1.Sub(t0), exportar: t2.Sub(t1), registrar: t3.Sub(t2), total: t3.Sub(t0),
+		filas: len(reporte.Filas), bytes: len(contenido)}
+	return m, nil
+}
+
+func escribirFilaMedicion(w io.Writer, formato modelo.FormatoReporte, nivel int, resultados []medicion, duracion time.Duration) {
+	fmt.Fprintf(w, "| %s | %d | %d | %s | %s | %s | %s | %s | %s | %s | %.1f |\n",
+		strings.ToUpper(string(formato)), nivel, resultados[0].filas, tamano(resultados[0].bytes),
+		ms(percentil(resultados, 50, func(m medicion) time.Duration { return m.generar })),
+		ms(percentil(resultados, 50, func(m medicion) time.Duration { return m.exportar })),
+		ms(percentil(resultados, 50, func(m medicion) time.Duration { return m.registrar })),
+		ms(percentil(resultados, 50, func(m medicion) time.Duration { return m.total })),
+		ms(percentil(resultados, 95, func(m medicion) time.Duration { return m.total })),
+		ms(percentil(resultados, 100, func(m medicion) time.Duration { return m.total })),
+		float64(len(resultados))/duracion.Seconds())
 }
 
 // enParalelo ejecuta n veces la funcion repartida entre nivel trabajadores.
