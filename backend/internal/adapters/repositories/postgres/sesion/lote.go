@@ -53,8 +53,17 @@ func completarSesiones(ctx context.Context, tx *sql.Tx, sesiones []*Sesion) erro
 		porID[s.ID()] = s
 		ids[i] = s.ID()
 	}
+	if err := completarAsistencias(ctx, tx, ids, porID); err != nil {
+		return err
+	}
+	if err := completarAusencias(ctx, tx, ids, porID); err != nil {
+		return err
+	}
+	return completarResultados(ctx, tx, ids, porID)
+}
 
-	if err := recorrer(ctx, tx, `SELECT sesion_id, usuario_id, rol, declarada_en
+func completarAsistencias(ctx context.Context, tx *sql.Tx, ids []string, porID map[string]*Sesion) error {
+	return recorrer(ctx, tx, `SELECT sesion_id, usuario_id, rol, declarada_en
 		FROM sesion_asistencias WHERE sesion_id = ANY($1)
 		ORDER BY sesion_id, declarada_en, usuario_id`, ids,
 		func(filas *sql.Rows) error {
@@ -72,11 +81,11 @@ func completarSesiones(ctx context.Context, tx *sql.Tx, sesiones []*Sesion) erro
 				return fmt.Errorf("rol de asistencia inconsistente")
 			}
 			return nil
-		}); err != nil {
-		return err
-	}
+		})
+}
 
-	if err := recorrer(ctx, tx, `SELECT sesion_id, usuario_id, rol, reportada_en
+func completarAusencias(ctx context.Context, tx *sql.Tx, ids []string, porID map[string]*Sesion) error {
+	return recorrer(ctx, tx, `SELECT sesion_id, usuario_id, rol, reportada_en
 		FROM sesion_ausencias WHERE sesion_id = ANY($1)
 		ORDER BY sesion_id, reportada_en, usuario_id`, ids,
 		func(filas *sql.Rows) error {
@@ -94,10 +103,10 @@ func completarSesiones(ctx context.Context, tx *sql.Tx, sesiones []*Sesion) erro
 				return fmt.Errorf("rol de ausencia inconsistente")
 			}
 			return nil
-		}); err != nil {
-		return err
-	}
+		})
+}
 
+func completarResultados(ctx context.Context, tx *sql.Tx, ids []string, porID map[string]*Sesion) error {
 	return recorrer(ctx, tx, `SELECT sesion_id, usuario_id, resumen, registrado_en
 		FROM sesion_resultados WHERE sesion_id = ANY($1)`, ids,
 		func(filas *sql.Rows) error {
@@ -127,9 +136,35 @@ func (r RepositorioMinutosPostgres) MinutosDeSesiones(ctx context.Context, sesio
 	}
 	defer tx.Rollback()
 
+	datos, orden, err := leerDatosMinutos(ctx, tx, sesionIDs)
+	if err != nil {
+		return nil, err
+	}
+	if err := leerAuditoriaMinutos(ctx, tx, sesionIDs, datos); err != nil {
+		return nil, err
+	}
+	if err := tx.Commit(); err != nil {
+		return nil, err
+	}
+
+	for _, id := range orden {
+		registro, err := RestaurarRegistroMinutos(*datos[id])
+		if err != nil {
+			return nil, fmt.Errorf("minutos almacenados invalidos: %w", err)
+		}
+		resultado[id] = registro
+	}
+	return resultado, nil
+}
+
+func leerDatosMinutos(
+	ctx context.Context,
+	tx *sql.Tx,
+	sesionIDs []string,
+) (map[string]*DatosRegistroMinutos, []string, error) {
 	datos := map[string]*DatosRegistroMinutos{}
 	var orden []string
-	if err := recorrer(ctx, tx, `SELECT `+columnasMinutos+`
+	err := recorrer(ctx, tx, `SELECT `+columnasMinutos+`
 		FROM sesion_minutos m JOIN sesion_sesiones s ON s.id = m.sesion_id
 		WHERE m.sesion_id = ANY($1)`, sesionIDs,
 		func(filas *sql.Rows) error {
@@ -145,11 +180,17 @@ func (r RepositorioMinutosPostgres) MinutosDeSesiones(ctx context.Context, sesio
 			datos[d.SesionID] = &d
 			orden = append(orden, d.SesionID)
 			return nil
-		}); err != nil {
-		return nil, err
-	}
+		})
+	return datos, orden, err
+}
 
-	if err := recorrer(ctx, tx, `SELECT sesion_id, accion, actor_id, valor_anterior, valor_nuevo, motivo, registrada_en
+func leerAuditoriaMinutos(
+	ctx context.Context,
+	tx *sql.Tx,
+	sesionIDs []string,
+	datos map[string]*DatosRegistroMinutos,
+) error {
+	return recorrer(ctx, tx, `SELECT sesion_id, accion, actor_id, valor_anterior, valor_nuevo, motivo, registrada_en
 		FROM sesion_minutos_auditoria WHERE sesion_id = ANY($1) ORDER BY sesion_id, id`, sesionIDs,
 		func(filas *sql.Rows) error {
 			var sesionID, accion string
@@ -166,21 +207,7 @@ func (r RepositorioMinutosPostgres) MinutosDeSesiones(ctx context.Context, sesio
 			e.ValorAnterior, e.ValorNuevo = enteroDe(anterior), enteroDe(nuevo)
 			d.Auditoria = append(d.Auditoria, e)
 			return nil
-		}); err != nil {
-		return nil, err
-	}
-	if err := tx.Commit(); err != nil {
-		return nil, err
-	}
-
-	for _, id := range orden {
-		registro, err := RestaurarRegistroMinutos(*datos[id])
-		if err != nil {
-			return nil, fmt.Errorf("minutos almacenados invalidos: %w", err)
-		}
-		resultado[id] = registro
-	}
-	return resultado, nil
+		})
 }
 
 // recorrer ejecuta una consulta con la lista de IDs como $1 y llama a leer
