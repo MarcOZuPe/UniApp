@@ -109,9 +109,23 @@ func NuevaImportacion(datos DatosImportacion, ahora time.Time) (*Importacion, er
 	if len(datos.Colegios) == 0 || len(datos.Colegios) > 2000 {
 		campos["colegios"] = "La importación debe incluir entre 1 y 2000 colegios."
 	}
-	cursos := make([]Curso, 0, len(datos.Cursos))
-	cursosVistos := make(map[string]bool, len(datos.Cursos))
-	for _, curso := range datos.Cursos {
+	cursos := normalizarCursosImportacion(datos.Cursos, campos)
+	colegios := normalizarColegiosImportacion(datos.Colegios, campos)
+	if ahora.IsZero() {
+		campos["importado_en"] = "No se pudo registrar la fecha de importación."
+	}
+	if len(campos) > 0 {
+		return nil, ErrorValidacion{Campos: campos}
+	}
+	return &Importacion{
+		Fuente: datos.Fuente, ImportadoEn: ahora.UTC(), Cursos: cursos, Colegios: colegios,
+	}, nil
+}
+
+func normalizarCursosImportacion(datos []CursoEntrada, campos map[string]string) []Curso {
+	cursos := make([]Curso, 0, len(datos))
+	cursosVistos := make(map[string]bool, len(datos))
+	for _, curso := range datos {
 		curso.Nombre = strings.TrimSpace(curso.Nombre)
 		curso.Grado = strings.TrimSpace(curso.Grado)
 		if !textoValido(curso.Nombre, 120) || !textoValido(curso.Grado, 80) {
@@ -128,10 +142,13 @@ func NuevaImportacion(datos DatosImportacion, ahora time.Time) (*Importacion, er
 		cursosVistos[clave] = true
 		cursos = append(cursos, Curso{Nombre: curso.Nombre, Grado: curso.Grado, Estado: EstadoPendiente})
 	}
+	return cursos
+}
 
-	colegios := make([]Colegio, 0, len(datos.Colegios))
-	colegiosVistos := make(map[string]bool, len(datos.Colegios))
-	for _, colegio := range datos.Colegios {
+func normalizarColegiosImportacion(datos []ColegioEntrada, campos map[string]string) []Colegio {
+	colegios := make([]Colegio, 0, len(datos))
+	colegiosVistos := make(map[string]bool, len(datos))
+	for _, colegio := range datos {
 		colegio.Nombre = strings.TrimSpace(colegio.Nombre)
 		colegio.Distrito = strings.TrimSpace(colegio.Distrito)
 		if !textoValido(colegio.Nombre, 160) || !textoValido(colegio.Distrito, 100) {
@@ -148,15 +165,7 @@ func NuevaImportacion(datos DatosImportacion, ahora time.Time) (*Importacion, er
 		colegiosVistos[clave] = true
 		colegios = append(colegios, Colegio{Nombre: colegio.Nombre, Distrito: colegio.Distrito})
 	}
-	if ahora.IsZero() {
-		campos["importado_en"] = "No se pudo registrar la fecha de importación."
-	}
-	if len(campos) > 0 {
-		return nil, ErrorValidacion{Campos: campos}
-	}
-	return &Importacion{
-		Fuente: datos.Fuente, ImportadoEn: ahora.UTC(), Cursos: cursos, Colegios: colegios,
-	}, nil
+	return colegios
 }
 
 func NuevaSolicitudColegio(datos SolicitudColegioEntrada, ahora time.Time) (SolicitudColegio, error) {

@@ -245,7 +245,11 @@ func (s *Servicio) Adjuntar(ctx context.Context, usuarioID string, reservaID, no
 	} else if errAnalisis != nil {
 		estado, motivo = AdjuntoEnCuarentena, "pendiente de análisis: "+errAnalisis.Error()
 	}
-	adjunto, err := NuevoAdjunto(nombre, tipo, int64(len(contenido)), HuellaAdjunto(contenido), clave, estado, motivo, s.Ahora())
+	adjunto, err := NuevoAdjunto(DatosAdjunto{
+		Nombre: nombre, Tipo: tipo, TamanoBytes: int64(len(contenido)),
+		Huella: HuellaAdjunto(contenido), ClaveAlmacenamiento: clave,
+		Estado: estado, Motivo: motivo, Ahora: s.Ahora(),
+	})
 	if err != nil {
 		_ = s.almacen.Eliminar(ctx, clave)
 		return nil, err

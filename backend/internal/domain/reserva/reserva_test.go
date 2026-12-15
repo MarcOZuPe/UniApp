@@ -138,7 +138,10 @@ func TestAnalizadorYAdjuntos(t *testing.T) {
 	if HuellaAdjunto([]byte("abc")) == "" {
 		t.Fatal("la huella no debe estar vacía")
 	}
-	adjunto, err := NuevoAdjunto("a.pdf", "application/pdf", 3, "huella", "clave", "", "", time.Now())
+	adjunto, err := NuevoAdjunto(DatosAdjunto{
+		Nombre: "a.pdf", Tipo: "application/pdf", TamanoBytes: 3,
+		Huella: "huella", ClaveAlmacenamiento: "clave", Ahora: time.Now(),
+	})
 	if err != nil || adjunto.Estado != AdjuntoEnCuarentena || adjunto.Descargable() {
 		t.Fatalf("adjunto inesperado: %+v err=%v", adjunto, err)
 	}
@@ -146,10 +149,16 @@ func TestAnalizadorYAdjuntos(t *testing.T) {
 	if !adjunto.Descargable() {
 		t.Fatal("un adjunto validado debería ser descargable")
 	}
-	if _, err := NuevoAdjunto("", "application/pdf", 3, "huella", "clave", "", "", time.Now()); err == nil {
+	if _, err := NuevoAdjunto(DatosAdjunto{
+		Nombre: "", Tipo: "application/pdf", TamanoBytes: 3,
+		Huella: "huella", ClaveAlmacenamiento: "clave", Ahora: time.Now(),
+	}); err == nil {
 		t.Fatal("nombre vacío debe rechazarse")
 	}
-	if _, err := NuevoAdjunto("a.pdf", "application/zip", 3, "huella", "clave", "", "", time.Now()); err == nil {
+	if _, err := NuevoAdjunto(DatosAdjunto{
+		Nombre: "a.pdf", Tipo: "application/zip", TamanoBytes: 3,
+		Huella: "huella", ClaveAlmacenamiento: "clave", Ahora: time.Now(),
+	}); err == nil {
 		t.Fatal("tipo no permitido debe rechazarse")
 	}
 }
