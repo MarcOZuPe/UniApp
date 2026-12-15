@@ -39,6 +39,33 @@ function CampoFecha({ id, etiqueta, valor, alCambiar, error, campoRef }) {
 
 // I18: coordinacion descarga el reporte de minutos (CSV o PDF). Cada descarga
 // queda registrada con la huella SHA-256 del archivo.
+function ContenidoConstancias({ registros, ids }) {
+  if (registros === null) return <p role="status">Cargando constancias…</p>;
+  if (registros.length === 0) return <p>Aún no se ha descargado ningún reporte.</p>;
+  return (
+    <div role="region" aria-labelledby={`${ids}-constancias`} tabIndex={0} /* NOSONAR: región desplazable; el foco permite recorrerla con teclado (WCAG 2.1.1) */
+      className="max-h-96 overflow-auto rounded-lg border border-stone-200 dark:border-stone-800">
+      <table className="text-sm">
+        <thead className="sticky top-0">
+          <tr><th>Generado (Lima)</th><th>Periodo</th><th>Tutor</th><th>Formato</th><th>Filas</th><th>Huella SHA-256</th></tr>
+        </thead>
+        <tbody>
+          {registros.map(registro => (
+            <tr key={registro.id}>
+              <td>{fechaHoraLima.format(new Date(registro.generado_en))}</td>
+              <td>{periodo(registro)}</td>
+              <td>{registro.tutor_id || 'Todos'}</td>
+              <td>{registro.formato.toUpperCase()}</td>
+              <td>{registro.filas}</td>
+              <td><code title={registro.sha256}>{huellaCorta(registro.sha256)}</code></td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
 export default function ReporteMinutos({ api = reporteApi, guardarArchivo = guardarEnNavegador, hoy = new Date() }) {
   const ids = useId();
   const [filtro, setFiltro] = useState(() => ({ ...mesAnterior(hoy), tutorId: '' }));
@@ -129,30 +156,7 @@ export default function ReporteMinutos({ api = reporteApi, guardarArchivo = guar
       {error && <p role="alert" className="error">{error}</p>}
 
       <h2 id={`${ids}-constancias`}>Constancias de descarga</h2>
-      {registros === null ? <p role="status">Cargando constancias…</p> : registros.length === 0 ? (
-        <p>Aún no se ha descargado ningún reporte.</p>
-      ) : (
-        <div role="region" aria-labelledby={`${ids}-constancias`} tabIndex={0} /* NOSONAR: región desplazable; el foco permite recorrerla con teclado (WCAG 2.1.1) */
-          className="max-h-96 overflow-auto rounded-lg border border-stone-200 dark:border-stone-800">
-          <table className="text-sm">
-            <thead className="sticky top-0">
-              <tr><th>Generado (Lima)</th><th>Periodo</th><th>Tutor</th><th>Formato</th><th>Filas</th><th>Huella SHA-256</th></tr>
-            </thead>
-            <tbody>
-              {registros.map(registro => (
-                <tr key={registro.id}>
-                  <td>{fechaHoraLima.format(new Date(registro.generado_en))}</td>
-                  <td>{periodo(registro)}</td>
-                  <td>{registro.tutor_id || 'Todos'}</td>
-                  <td>{registro.formato.toUpperCase()}</td>
-                  <td>{registro.filas}</td>
-                  <td><code title={registro.sha256}>{huellaCorta(registro.sha256)}</code></td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
+      <ContenidoConstancias registros={registros} ids={ids} />
     </main>
   );
 }

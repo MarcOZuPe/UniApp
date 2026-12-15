@@ -9,8 +9,10 @@ import {
 } from '../../../adapters/http/catalogoApi.js';
 import { esFuenteSintetica } from '../../../domain/catalogo/fuente.js';
 
-const cursoVacio = () => ({ nombre: '', grado: '' });
-const colegioVacio = () => ({ nombre: '', distrito: '' });
+let siguienteClaveFila = 0;
+const nuevaClaveFila = () => `fila-${++siguienteClaveFila}`;
+const cursoVacio = () => ({ clave: nuevaClaveFila(), nombre: '', grado: '' });
+const colegioVacio = () => ({ clave: nuevaClaveFila(), nombre: '', distrito: '' });
 
 export default function GestionarCatalogo() {
   const [cursos, setCursos] = useState([]);
@@ -125,7 +127,7 @@ export default function GestionarCatalogo() {
           <fieldset className="grupo-catalogo">
             <legend>Cursos y grados</legend>
             {cursosNuevos.map((curso, indice) => (
-              <div className="fila-catalogo" key={indice}>
+              <div className="fila-catalogo" key={curso.clave}>
                 <label className="campo">
                   Nombre del curso
                   <input
@@ -164,7 +166,7 @@ export default function GestionarCatalogo() {
           <fieldset className="grupo-catalogo">
             <legend>Colegios del padrón</legend>
             {colegiosNuevos.map((colegio, indice) => (
-              <div className="fila-catalogo" key={indice}>
+              <div className="fila-catalogo" key={colegio.clave}>
                 <label className="campo">
                   Nombre del colegio
                   <input

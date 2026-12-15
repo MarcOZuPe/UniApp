@@ -101,6 +101,11 @@ function SelectorEscolar({ vinculaciones, escolarSeleccionadoID, alSeleccionar }
   );
 }
 
+function etiquetaAutorizacion({ cambiando, estaAutorizado }) {
+  if (cambiando) return 'Guardando…';
+  return estaAutorizado ? 'Revocar autorización' : 'Autorizar nuevas tutorías';
+}
+
 function DetalleEscolar({ vinculacion, autorizacion }) {
   return (
     <section className="escolar-panel" aria-labelledby="detalle-escolar">
@@ -128,11 +133,7 @@ function DetalleEscolar({ vinculacion, autorizacion }) {
             onClick={() => autorizacion.alAlternar(vinculacion)}
             disabled={autorizacion.cambiando}
           >
-            {autorizacion.cambiando
-              ? 'Guardando…'
-              : autorizacion.estaAutorizado
-                ? 'Revocar autorización'
-                : 'Autorizar nuevas tutorías'}
+            {etiquetaAutorizacion(autorizacion)}
           </button>
 
           <HistorialAutorizaciones
@@ -143,6 +144,41 @@ function DetalleEscolar({ vinculacion, autorizacion }) {
         </>
       )}
     </section>
+  );
+}
+
+function ContenidoHistorial({ historial, cargando, nombreEscolar, visibles }) {
+  if (historial === undefined || cargando) return <p role="status">Cargando historial…</p>;
+  if (historial === null) return <p>No se pudo cargar el historial.</p>;
+  if (historial.length === 0) return <p>Sin cambios registrados.</p>;
+  return (
+    <table>
+      <caption>
+        Cambios de permiso para {nombreEscolar}
+      </caption>
+      <thead>
+        <tr>
+          <th scope="col">Fecha y hora</th>
+          <th scope="col">Cambio</th>
+        </tr>
+      </thead>
+      <tbody>
+        {visibles.map((autorizacion) => (
+          <tr key={autorizacion.id}>
+            <td>
+              <time dateTime={autorizacion.creada_en}>
+                {formatearFecha(autorizacion.creada_en)}
+              </time>
+            </td>
+            <td>
+              {autorizacion.autorizado
+                ? 'Se otorgó el permiso para pedir tutorías'
+                : 'Se retiró el permiso para pedir tutorías'}
+            </td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
   );
 }
 
@@ -167,41 +203,12 @@ function HistorialAutorizaciones({ historial, cargando, nombreEscolar }) {
       <h3 id="historial-autorizaciones">
         Historial de autorizaciones y revocaciones
       </h3>
-      {historial === undefined || cargando ? (
-        <p role="status">Cargando historial…</p>
-      ) : historial === null ? (
-        <p>No se pudo cargar el historial.</p>
-      ) : historial.length === 0 ? (
-        <p>Sin cambios registrados.</p>
-      ) : (
-        <table>
-          <caption>
-            Cambios de permiso para {nombreEscolar}
-          </caption>
-          <thead>
-            <tr>
-              <th scope="col">Fecha y hora</th>
-              <th scope="col">Cambio</th>
-            </tr>
-          </thead>
-          <tbody>
-            {visibles.map((autorizacion) => (
-              <tr key={autorizacion.id}>
-                <td>
-                  <time dateTime={autorizacion.creada_en}>
-                    {formatearFecha(autorizacion.creada_en)}
-                  </time>
-                </td>
-                <td>
-                  {autorizacion.autorizado
-                    ? 'Se otorgó el permiso para pedir tutorías'
-                    : 'Se retiró el permiso para pedir tutorías'}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      )}
+      <ContenidoHistorial
+        historial={historial}
+        cargando={cargando}
+        nombreEscolar={nombreEscolar}
+        visibles={visibles}
+      />
       {historial && historial.length > porPagina && (
         <nav aria-label="Paginación del historial">
           <button type="button" onClick={() => setPagina((actual) => Math.max(1, actual - 1))} disabled={pagina === 1}>

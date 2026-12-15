@@ -195,6 +195,69 @@ export default function Incidentes() {
     );
   }
 
+  let contenidoReportes;
+  if (incidentes.length === 0) {
+    contenidoReportes = <p>No hay incidentes registrados.</p>;
+  } else if (esCoordinador) {
+    contenidoReportes = (
+      <div className="incidente-grupos">
+        {gruposPorTutor.map((grupo, indice) => {
+          const abierto = tutoresAbiertos.has(grupo.clave);
+          const detalleID = `incidente-grupo-detalle-${indice}`;
+          return (
+            <section
+              key={grupo.clave}
+              className="incidente-grupo"
+              aria-labelledby={`incidente-grupo-${indice}`}
+            >
+              <h3 id={`incidente-grupo-${indice}`} className="incidente-grupo-titulo">
+                <button
+                  type="button"
+                  className="incidente-desplegable incidente-grupo-desplegable"
+                  aria-expanded={abierto}
+                  aria-controls={detalleID}
+                  onClick={() => alternarTutor(grupo.clave)}
+                >
+                  <span className="incidente-desplegable-texto">
+                    <strong>{grupo.tutorNombre}</strong>
+                    <span className="incidente-meta">
+                      {contarIncidentes(grupo.incidentes.length)} · {contarPendientes(grupo.pendientes)}
+                    </span>
+                  </span>
+                  <span className="incidente-desplegable-icono" aria-hidden="true">
+                    {abierto ? '−' : '+'}
+                  </span>
+                </button>
+              </h3>
+              {abierto && (
+                <ul id={detalleID} className="incidente-lista">
+                  {renderIncidentes(grupo.incidentes)}
+                </ul>
+              )}
+            </section>
+          );
+        })}
+      </div>
+    );
+  } else {
+    contenidoReportes = (
+      <>
+        <ul className="incidente-lista">{renderIncidentes(incidentesVisibles)}</ul>
+        {incidentes.length > porPagina && (
+          <nav aria-label="Paginación de incidentes">
+            <button type="button" onClick={() => setPagina((actual) => Math.max(1, actual - 1))} disabled={pagina === 1}>
+              Anterior
+            </button>
+            <span>Página {pagina} de {totalPaginas}</span>
+            <button type="button" onClick={() => setPagina((actual) => Math.min(totalPaginas, actual + 1))} disabled={pagina === totalPaginas}>
+              Siguiente
+            </button>
+          </nav>
+        )}
+      </>
+    );
+  }
+
   return (
     <main className="pagina-incidentes">
       <h1>Incidentes</h1>
@@ -225,63 +288,7 @@ export default function Incidentes() {
 
       <section aria-labelledby="titulo-reportes">
         <h2 id="titulo-reportes">{esCoordinador ? 'Reportes recibidos' : 'Mis reportes'}</h2>
-        {incidentes.length === 0 ? (
-          <p>No hay incidentes registrados.</p>
-        ) : esCoordinador ? (
-          <div className="incidente-grupos">
-            {gruposPorTutor.map((grupo, indice) => {
-              const abierto = tutoresAbiertos.has(grupo.clave);
-              const detalleID = `incidente-grupo-detalle-${indice}`;
-              return (
-                <section
-                  key={grupo.clave}
-                  className="incidente-grupo"
-                  aria-labelledby={`incidente-grupo-${indice}`}
-                >
-                  <h3 id={`incidente-grupo-${indice}`} className="incidente-grupo-titulo">
-                    <button
-                      type="button"
-                      className="incidente-desplegable incidente-grupo-desplegable"
-                      aria-expanded={abierto}
-                      aria-controls={detalleID}
-                      onClick={() => alternarTutor(grupo.clave)}
-                    >
-                      <span className="incidente-desplegable-texto">
-                        <strong>{grupo.tutorNombre}</strong>
-                        <span className="incidente-meta">
-                          {contarIncidentes(grupo.incidentes.length)} · {contarPendientes(grupo.pendientes)}
-                        </span>
-                      </span>
-                      <span className="incidente-desplegable-icono" aria-hidden="true">
-                        {abierto ? '−' : '+'}
-                      </span>
-                    </button>
-                  </h3>
-                  {abierto && (
-                    <ul id={detalleID} className="incidente-lista">
-                      {renderIncidentes(grupo.incidentes)}
-                    </ul>
-                  )}
-                </section>
-              );
-            })}
-          </div>
-        ) : (
-          <>
-            <ul className="incidente-lista">{renderIncidentes(incidentesVisibles)}</ul>
-            {incidentes.length > porPagina && (
-              <nav aria-label="Paginación de incidentes">
-                <button type="button" onClick={() => setPagina((actual) => Math.max(1, actual - 1))} disabled={pagina === 1}>
-                  Anterior
-                </button>
-                <span>Página {pagina} de {totalPaginas}</span>
-                <button type="button" onClick={() => setPagina((actual) => Math.min(totalPaginas, actual + 1))} disabled={pagina === totalPaginas}>
-                  Siguiente
-                </button>
-              </nav>
-            )}
-          </>
-        )}
+        {contenidoReportes}
       </section>
 
       <p><Link to="/">Volver al inicio</Link></p>

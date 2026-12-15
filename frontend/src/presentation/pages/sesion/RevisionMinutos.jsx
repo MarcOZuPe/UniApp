@@ -125,8 +125,8 @@ function TarjetaPendiente({ registro, api, alCambiar }) {
           </button>
           {auditoria && (
             <ol id={`auditoria-${id}`} className="minutos-auditoria" aria-label={`Auditoría de ${id}`}>
-              {auditoria.map((entrada, i) => (
-                <li key={i}>
+              {auditoria.map(entrada => (
+                <li key={`${entrada.registrada_en}-${entrada.accion}-${entrada.actor_id}`}>
                   {entrada.accion} por {entrada.actor_id}
                   {entrada.valor_nuevo !== null && ` → ${entrada.valor_nuevo} min`}
                   {entrada.motivo && ` (${entrada.motivo})`}
@@ -143,6 +143,18 @@ function TarjetaPendiente({ registro, api, alCambiar }) {
 
 // I17: bandeja de coordinación. No autoaprueba: cada verificación es una
 // acción explícita del coordinador y queda auditada.
+function ContenidoRevision({ cargando, pendientes, api, alCambiar }) {
+  if (cargando) return <p role="status">Cargando...</p>;
+  if (pendientes.length === 0) return <p>No hay minutos pendientes de revisión.</p>;
+  return (
+    <ul className="minutos-lista">
+      {pendientes.map(registro => (
+        <TarjetaPendiente key={registro.sesion_id} registro={registro} api={api} alCambiar={alCambiar} />
+      ))}
+    </ul>
+  );
+}
+
 export default function RevisionMinutos({ api = minutosApi }) {
   const [pendientes, setPendientes] = useState([]);
   const [cargando, setCargando] = useState(true);
@@ -171,15 +183,12 @@ export default function RevisionMinutos({ api = minutosApi }) {
         <h1 id="titulo-revision-minutos">Revisión de minutos</h1>
         <p>Propuestos y en disputa. Los minutos solo suman al total después de tu verificación.</p>
       </header>
-      {cargando ? <p role="status">Cargando...</p> : pendientes.length === 0 ? (
-        <p>No hay minutos pendientes de revisión.</p>
-      ) : (
-        <ul className="minutos-lista">
-          {pendientes.map(registro => (
-            <TarjetaPendiente key={registro.sesion_id} registro={registro} api={api} alCambiar={cargar} />
-          ))}
-        </ul>
-      )}
+      <ContenidoRevision
+        cargando={cargando}
+        pendientes={pendientes}
+        api={api}
+        alCambiar={cargar}
+      />
       {error && <p role="alert" className="error">{error}</p>}
       {error && <p><button type="button" onClick={cargar}>Reintentar</button></p>}
     </main>

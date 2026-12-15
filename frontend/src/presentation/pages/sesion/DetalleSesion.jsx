@@ -50,6 +50,17 @@ function declaracionPermitida(sesion, usuarioID) {
     estadoPlazo(sesion.plazos?.declaracion) === EstadoPlazo.ABIERTO;
 }
 
+function estadoParticipanteDe(asistencias, ausencias, participanteID) {
+  if (asistencias.some(a => a.usuario_id === participanteID)) return 'Declarada';
+  if (ausencias.some(a => a.usuario_id === participanteID)) return 'Ausencia reportada';
+  return 'Pendiente';
+}
+
+function textoBotonAsistencia(enviando, asistenciaPropia) {
+  if (enviando) return 'Registrando...';
+  return asistenciaPropia ? 'Asistencia ya declarada' : 'Declarar mi asistencia';
+}
+
 function AvisoPlazo({ plazo, accion }) {
   if (!plazo?.desde || !plazo?.hasta) return null;
 
@@ -208,8 +219,6 @@ export default function DetalleSesion() {
   const asistencias = sesion.asistencias ?? [];
   const ausencias = sesion.ausencias ?? [];
   const ausenciaPropia = ausencias.find(a => a.usuario_id === usuario?.id);
-  const estadoParticipante = participanteID => asistencias.some(a => a.usuario_id === participanteID)
-    ? 'Declarada' : ausencias.some(a => a.usuario_id === participanteID) ? 'Ausencia reportada' : 'Pendiente';
 
   const asistenciaPropia = asistencias.find(
     (asistencia) => asistencia.usuario_id === usuario?.id
@@ -218,6 +227,40 @@ export default function DetalleSesion() {
   const esParticipante = esParticipanteDe(sesion, usuario?.id);
   const puedeDeclarar = declaracionPermitida(sesion, usuario?.id);
   const resultadoAbierto = estadoPlazo(sesion.plazos?.resultado) === EstadoPlazo.ABIERTO;
+
+  let contenidoResultado;
+  if (sesion.resultado) {
+    contenidoResultado = (
+      <>
+        <p className="sesion-resumen">{sesion.resultado.resumen}</p>
+        <p><small>Registrado por el tutor el {formatearFecha(sesion.resultado.registrado_en)}.</small></p>
+      </>
+    );
+  } else if (usuario?.id === sesion.tutor_id && !resultadoAbierto) {
+    contenidoResultado = <AvisoPlazo plazo={sesion.plazos?.resultado} accion="registrar el resultado" />;
+  } else if (usuario?.id === sesion.tutor_id) {
+    contenidoResultado = (
+      <form onSubmit={guardarResultado}>
+        <AvisoPlazo plazo={sesion.plazos?.resultado} accion="registrar el resultado" />
+        <label htmlFor="resumen-resultado">Resumen del resultado</label>
+        <textarea
+          id="resumen-resultado"
+          rows={4}
+          required
+          value={resumen}
+          onChange={evento => setResumen(evento.target.value)}
+          disabled={enviando}
+          aria-describedby="ayuda-resultado"
+        />
+        <p id="ayuda-resultado"><small>Describe lo ocurrido en la tutoría, hasta 2.000 caracteres. El resultado se registra una sola vez.</small></p>
+        <button className="sesion-declarar" type="submit" disabled={enviando || !resumen.trim() || Array.from(resumen.trim()).length > 2000}>
+          {guardandoResultado ? 'Guardando resultado...' : 'Registrar resultado'}
+        </button>
+      </form>
+    );
+  } else {
+    contenidoResultado = <p>El tutor aún no ha registrado el resultado.</p>;
+  }
 
   return (
     <main className="pagina-sesion">
@@ -249,12 +292,12 @@ export default function DetalleSesion() {
 
         <p>
           <strong>Tutor:</strong>{' '}
-          <span className={asistencias.some(a => a.usuario_id === sesion.tutor_id) ? 'sesion-estado declarada' : 'sesion-estado'}>{estadoParticipante(sesion.tutor_id)}</span>
+          <span className={asistencias.some(a => a.usuario_id === sesion.tutor_id) ? 'sesion-estado declarada' : 'sesion-estado'}>{estadoParticipanteDe(asistencias, ausencias, sesion.tutor_id)}</span>
         </p>
 
         <p>
           <strong>Escolar:</strong>{' '}
-          <span className={asistencias.some(a => a.usuario_id === sesion.escolar_id) ? 'sesion-estado declarada' : 'sesion-estado'}>{estadoParticipante(sesion.escolar_id)}</span>
+          <span className={asistencias.some(a => a.usuario_id === sesion.escolar_id) ? 'sesion-estado declarada' : 'sesion-estado'}>{estadoParticipanteDe(asistencias, ausencias, sesion.escolar_id)}</span>
         </p>
 
         {esParticipante && (
@@ -264,11 +307,7 @@ export default function DetalleSesion() {
             onClick={registrarAsistencia}
             disabled={enviando || !puedeDeclarar}
           >
-            {enviando
-              ? 'Registrando...'
-              : asistenciaPropia
-                ? 'Asistencia ya declarada'
-                : 'Declarar mi asistencia'}
+            {textoBotonAsistencia(enviando, asistenciaPropia)}
           </button>
         )}
 
@@ -298,32 +337,7 @@ export default function DetalleSesion() {
       </div>
       <section className="sesion-tarjeta sesion-resultado" aria-labelledby="resultado-sesion">
         <h2 id="resultado-sesion">Resultado de la tutoría</h2>
-        {sesion.resultado ? (
-          <>
-            <p className="sesion-resumen">{sesion.resultado.resumen}</p>
-            <p><small>Registrado por el tutor el {formatearFecha(sesion.resultado.registrado_en)}.</small></p>
-          </>
-        ) : usuario?.id === sesion.tutor_id && !resultadoAbierto ? (
-          <AvisoPlazo plazo={sesion.plazos?.resultado} accion="registrar el resultado" />
-        ) : usuario?.id === sesion.tutor_id ? (
-          <form onSubmit={guardarResultado}>
-            <AvisoPlazo plazo={sesion.plazos?.resultado} accion="registrar el resultado" />
-            <label htmlFor="resumen-resultado">Resumen del resultado</label>
-            <textarea
-              id="resumen-resultado"
-              rows={4}
-              required
-              value={resumen}
-              onChange={evento => setResumen(evento.target.value)}
-              disabled={enviando}
-              aria-describedby="ayuda-resultado"
-            />
-            <p id="ayuda-resultado"><small>Describe lo ocurrido en la tutoría, hasta 2.000 caracteres. El resultado se registra una sola vez.</small></p>
-            <button className="sesion-declarar" type="submit" disabled={enviando || !resumen.trim() || Array.from(resumen.trim()).length > 2000}>
-              {guardandoResultado ? 'Guardando resultado...' : 'Registrar resultado'}
-            </button>
-          </form>
-        ) : <p>El tutor aún no ha registrado el resultado.</p>}
+        {contenidoResultado}
         <p><small>El resultado no sustituye las declaraciones de asistencia ni acredita minutos verificados.</small></p>
       </section>
       <SeccionMinutos sesion={sesion} usuario={usuario} />
