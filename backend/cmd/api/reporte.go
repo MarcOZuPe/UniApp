@@ -22,6 +22,8 @@ import (
 // seudonimos de dev no sirven para reidentificar a nadie en produccion.
 const claveSeudonimoDesarrollo = "uniapp-dev-solo-datos-sinteticos-i18"
 
+const mensajeErrorI18 = "I18: %v"
+
 // nombresDeAcceso adapta el repositorio del flujo A al puerto DirectorioNombres
 // de I18. Es el unico punto que conoce ambos flujos (composition root).
 type nombresDeAcceso struct {
@@ -65,15 +67,15 @@ func construirManejadorConReporte(
 ) http.Handler {
 	clave, err := claveSeudonimoI18(configuracion, registro)
 	if err != nil {
-		registro.Fatalf("I18: %v", err)
+		registro.Fatalf(mensajeErrorI18, err)
 	}
 	seudonimos, err := modeloSesion.NuevoSeudonimizador(clave)
 	if err != nil {
-		registro.Fatalf("I18: %v", err)
+		registro.Fatalf(mensajeErrorI18, err)
 	}
 	reservas, err := estadoReservasI17()
 	if err != nil {
-		registro.Fatalf("I18: %v", err)
+		registro.Fatalf(mensajeErrorI18, err)
 	}
 	servicio := modeloSesion.ServicioReporte{
 		Reportes: sesionRepo.RepositorioReportesPostgres{DB: baseDatos},
