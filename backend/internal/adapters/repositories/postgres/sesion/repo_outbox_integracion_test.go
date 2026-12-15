@@ -15,7 +15,6 @@ func TestRepositorioOutboxPostgres(t *testing.T) {
 		VALUES ('escolar.outbox@example.test', 'Escolar Outbox', 'hash', 1) RETURNING id`).Scan(&escolarID); err != nil {
 		t.Fatal(err)
 	}
-	escolarID = escolarID
 	// crear reserva con UUID y usuario de prueba
 	if _, err := db.ExecContext(ctx, `INSERT INTO reservas
 		(escolar_id, tutor_id, tutor_nombre, slot_id, curso, grado, inicio, fin, tema, objetivo, creada_en)
