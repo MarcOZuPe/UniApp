@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 
 import {
@@ -6,14 +6,43 @@ import {
   eliminarCoordinador,
   listarCoordinadores,
 } from '../../../application/acceso/coordinacion.js';
+import { useCargaInicial } from '../../hooks/useCargaInicial.js';
+import { useFormularioConErrores } from '../../hooks/useFormularioConErrores.js';
 import '../../styles/panel-coordinacion.css';
 
 const FORMULARIO_INICIAL = { email: '', nombre_uso: '', clave: '' };
 
+function ContenidoCoordinadores({ coordinadores, cargando, eliminando, eliminar }) {
+  if (cargando) return <p role="status">Cargando coordinadores…</p>;
+  if (coordinadores.length === 0) return <p>No hay coordinadores activos.</p>;
+  return (
+    <ul className="panel-coordinadores">
+      {coordinadores.map((coordinador) => (
+        <li key={coordinador.id}>
+          <span>
+            <strong>{coordinador.nombre_uso}</strong>
+            <small>
+              {coordinador.email}
+              {coordinador.facultad_nombre ? ` · ${coordinador.facultad_nombre}` : ''}
+            </small>
+          </span>
+          <button
+            type="button"
+            className="boton-peligro"
+            disabled={eliminando === coordinador.id}
+            onClick={() => eliminar(coordinador)}
+          >
+            {eliminando === coordinador.id ? 'Eliminando…' : 'Eliminar'}
+          </button>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 export default function GestionarCoordinadores() {
   const [coordinadores, setCoordinadores] = useState([]);
-  const [formulario, setFormulario] = useState(FORMULARIO_INICIAL);
-  const [errores, setErrores] = useState({});
+  const { formulario, setFormulario, errores, setErrores, cambiarCampo } = useFormularioConErrores(FORMULARIO_INICIAL);
   const [cargando, setCargando] = useState(true);
   const [enviando, setEnviando] = useState(false);
   const [eliminando, setEliminando] = useState('');
@@ -32,27 +61,11 @@ export default function GestionarCoordinadores() {
     }
   }
 
-  useEffect(() => {
-    let vigente = true;
-    listarCoordinadores()
-      .then((respuesta) => {
-        if (vigente) setCoordinadores(respuesta?.coordinadores ?? []);
-      })
-      .catch((error) => {
-        if (vigente) setErrorGeneral(error.message);
-      })
-      .finally(() => {
-        if (vigente) setCargando(false);
-      });
-    return () => {
-      vigente = false;
-    };
-  }, []);
-
-  function cambiarCampo(campo, valor) {
-    setFormulario((actual) => ({ ...actual, [campo]: valor }));
-    setErrores((actual) => ({ ...actual, [campo]: '' }));
-  }
+  useCargaInicial(() => listarCoordinadores(), {
+    onDatos: (respuesta) => setCoordinadores(respuesta?.coordinadores ?? []),
+    onError: (error) => setErrorGeneral(error.message),
+    onFinalizar: () => setCargando(false),
+  });
 
   async function crear(evento) {
     evento.preventDefault();
@@ -154,33 +167,12 @@ export default function GestionarCoordinadores() {
 
       <section aria-labelledby="titulo-lista-coordinadores">
         <h2 id="titulo-lista-coordinadores">Coordinadores activos</h2>
-        {cargando ? (
-          <p role="status">Cargando coordinadores…</p>
-        ) : coordinadores.length === 0 ? (
-          <p>No hay coordinadores activos.</p>
-        ) : (
-          <ul className="panel-coordinadores">
-            {coordinadores.map((coordinador) => (
-              <li key={coordinador.id}>
-                <span>
-                  <strong>{coordinador.nombre_uso}</strong>
-                  <small>
-                    {coordinador.email}
-                    {coordinador.facultad_nombre ? ` · ${coordinador.facultad_nombre}` : ''}
-                  </small>
-                </span>
-                <button
-                  type="button"
-                  className="boton-peligro"
-                  disabled={eliminando === coordinador.id}
-                  onClick={() => eliminar(coordinador)}
-                >
-                  {eliminando === coordinador.id ? 'Eliminando…' : 'Eliminar'}
-                </button>
-              </li>
-            ))}
-          </ul>
-        )}
+        <ContenidoCoordinadores
+          coordinadores={coordinadores}
+          cargando={cargando}
+          eliminando={eliminando}
+          eliminar={eliminar}
+        />
       </section>
 
       <p><Link to="/">Volver al inicio</Link></p>
