@@ -44,4 +44,20 @@ describe('I18: adaptador del reporte', () => {
     const api = crearReporteApi(() => Promise.reject(new TypeError('Failed to fetch')));
     await expect(api.descargar({ desde: 'a', hasta: 'b', formato: 'csv' })).rejects.toMatchObject({ estado: 0, codigo: 'red' });
   });
+
+  it('usa un nombre por defecto si falta Content-Disposition y tolera errores sin JSON', async () => {
+    const ok = crearReporteApi(vi.fn(() => Promise.resolve(respuesta({ cuerpo: '%PDF' }))));
+    const resultado = await ok.descargar({ desde: '2026-10-01', hasta: '2026-10-31', formato: 'pdf' });
+    expect(resultado).toMatchObject({ nombre: 'reporte-minutos.pdf', id: '', sha256: '' });
+
+    const sinJson = crearReporteApi(vi.fn(() => Promise.resolve(respuesta({ ok: false, status: 500, cuerpo: 'no es json' }))));
+    await expect(sinJson.descargar({ desde: 'a', hasta: 'b', formato: 'csv' })).rejects.toMatchObject({ estado: 500 });
+  });
+
+  it('consulta el registro de constancias', async () => {
+    const cliente = { get: vi.fn().mockResolvedValue({ reportes: [] }) };
+    const api = crearReporteApi(vi.fn(), cliente);
+    await expect(api.registro()).resolves.toEqual({ reportes: [] });
+    expect(cliente.get).toHaveBeenCalledWith('/api/reportes/registro');
+  });
 });
