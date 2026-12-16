@@ -131,27 +131,29 @@ func ReporteCSV(r *modelo.Reporte) ([]byte, error) {
 		"asistencia", "resultado_registrado", "estado_minutos", "minutos_propuestos", "minutos_computables",
 		"ajustes", "ultima_accion", "ultima_accion_actor", "ultima_accion_en")
 	for _, f := range r.Filas {
-		accion, actor, en := "", "", ""
-		if f.UltimaAccion != nil {
-			accion, actor, en = string(f.UltimaAccion.Accion), f.UltimaAccion.Actor, fechaHoraLima(f.UltimaAccion.En)
-		}
-		escribir(f.SesionID, f.ReservaID, fechaHoraLima(f.Inicio), f.TutorID, f.TutorNombre, f.EscolarSeudonimo,
-			string(f.Asistencia), siNo(f.ResultadoRegistrado), string(f.EstadoMinutos),
-			strconv.Itoa(f.MinutosPropuestos), strconv.Itoa(f.MinutosComputables), strconv.Itoa(f.Ajustes),
-			accion, actor, en)
+		escribir(filaCSV(f)...)
 	}
 	escribir()
 
 	escribir("tutor_id", "tutor_nombre", "sesiones", "minutos_verificados",
 		"propuestos", "en_disputa", "verificados", "anulados", "sin_registro")
 	for _, t := range r.Totales {
-		escribir(t.TutorID, t.TutorNombre, strconv.Itoa(t.Sesiones), strconv.Itoa(t.MinutosVerificados),
-			strconv.Itoa(t.PorEstado[modelo.MinutosPropuestos]), strconv.Itoa(t.PorEstado[modelo.MinutosEnDisputa]),
-			strconv.Itoa(t.PorEstado[modelo.MinutosVerificados]), strconv.Itoa(t.PorEstado[modelo.MinutosAnulados]),
-			strconv.Itoa(t.PorEstado[modelo.EstadoSinRegistro]))
+		escribir(append([]string{t.TutorID}, valoresTotal(t)...)...)
 	}
 	w.Flush()
 	return b.Bytes(), w.Error()
+}
+
+// filaCSV son las celdas de detalle de una sesion.
+func filaCSV(f modelo.FilaReporte) []string {
+	accion, actor, en := "", "", ""
+	if f.UltimaAccion != nil {
+		accion, actor, en = string(f.UltimaAccion.Accion), f.UltimaAccion.Actor, fechaHoraLima(f.UltimaAccion.En)
+	}
+	return []string{f.SesionID, f.ReservaID, fechaHoraLima(f.Inicio), f.TutorID, f.TutorNombre, f.EscolarSeudonimo,
+		string(f.Asistencia), siNo(f.ResultadoRegistrado), string(f.EstadoMinutos),
+		strconv.Itoa(f.MinutosPropuestos), strconv.Itoa(f.MinutosComputables), strconv.Itoa(f.Ajustes),
+		accion, actor, en}
 }
 
 type columnaPDF struct {
@@ -187,93 +189,121 @@ const (
 	limiteInferiorPDF = 48.0
 )
 
+var columnasTotalesPDF = []columnaPDF{
+	{titulo: "Tutor", ancho: 200}, {titulo: "Sesiones", ancho: 70}, {titulo: "Minutos verificados", ancho: 110},
+	{titulo: "Propuestos", ancho: 70}, {titulo: "En disputa", ancho: 70}, {titulo: "Verificados", ancho: 70},
+	{titulo: "Anulados", ancho: 70}, {titulo: "Sin registro", ancho: 70},
+}
+
+// columnaResaltadaTotales es "Minutos verificados", que va en negrita.
+const columnaResaltadaTotales = 2
+
+// lienzoReporte lleva el documento y la posicion vertical mientras se dibuja.
+type lienzoReporte struct {
+	d *documentoPDF
+	r *modelo.Reporte
+	y float64
+}
+
 // ReportePDF dibuja encabezado, aviso, detalle paginado y totales por tutor.
 func ReportePDF(r *modelo.Reporte) []byte {
-	d := nuevoDocumentoPDF(tituloReporte + " " + r.ID)
-	y := 0.0
-
-	encabezado := func() {
-		d.nuevaPagina()
-		y = altoPaginaPDF - margenPDF
-		d.texto(margenPDF, y-14, 14, true, "UniApp · "+tituloReporte)
-		y -= 30
-		d.texto(margenPDF, y, 9, false, fmt.Sprintf("Periodo: %s al %s (hora de Lima)   ·   Tutor: %s",
-			fechaLima(r.Filtro.Desde()), ultimoDiaLima(r.Filtro.Hasta()), filtroTutor(r)))
-		y -= 12
-		d.texto(margenPDF, y, 9, false, fmt.Sprintf("Generado por: %s   ·   %s (hora de Lima)   ·   Reporte: %s",
-			generadoPor(r), fechaHoraLima(r.GeneradoEn), r.ID))
-		y -= 18
-		d.rectanguloGris(margenPDF, y-4, anchoPaginaPDF-2*margenPDF, 15, 0.9)
-		d.texto(margenPDF+6, y, 8.5, true, "AVISO: "+r.Aviso)
-		y -= 22
-	}
-	cabeceraTabla := func(columnas []columnaPDF) {
-		d.rectanguloGris(margenPDF, y-4, anchoPaginaPDF-2*margenPDF, altoFilaPDF, 0.82)
-		x := margenPDF
-		for _, c := range columnas {
-			d.textoAjustado(x+2, y, c.ancho-4, tamanoTablaPDF, true, c.titulo)
-			x += c.ancho
-		}
-		y -= altoFilaPDF
-	}
-	asegurarEspacio := func(columnas []columnaPDF) {
-		if y < limiteInferiorPDF {
-			encabezado()
-			cabeceraTabla(columnas)
-		}
-	}
-
-	encabezado()
-	d.texto(margenPDF, y, 10, true, fmt.Sprintf("Detalle por sesión (%d)", len(r.Filas)))
-	y -= 16
-	cabeceraTabla(columnasPDF)
-	if len(r.Filas) == 0 {
-		d.texto(margenPDF+2, y, 8, false, "No hay sesiones en el período.")
-		y -= altoFilaPDF
-	}
-	for _, f := range r.Filas {
-		asegurarEspacio(columnasPDF)
-		x := margenPDF
-		for _, c := range columnasPDF {
-			d.textoAjustado(x+2, y, c.ancho-4, tamanoTablaPDF, false, c.valor(f))
-			x += c.ancho
-		}
-		d.linea(margenPDF, y-4, anchoPaginaPDF-margenPDF, y-4, 0.2)
-		y -= altoFilaPDF
-	}
-
-	columnasTotales := []columnaPDF{
-		{titulo: "Tutor", ancho: 200}, {titulo: "Sesiones", ancho: 70}, {titulo: "Minutos verificados", ancho: 110},
-		{titulo: "Propuestos", ancho: 70}, {titulo: "En disputa", ancho: 70}, {titulo: "Verificados", ancho: 70},
-		{titulo: "Anulados", ancho: 70}, {titulo: "Sin registro", ancho: 70},
-	}
-	y -= 14
-	if y < limiteInferiorPDF+3*altoFilaPDF {
-		encabezado()
-	}
-	d.texto(margenPDF, y, 10, true, "Totales por tutor (solo suman los minutos verificados)")
-	y -= 16
-	cabeceraTabla(columnasTotales)
-	for _, t := range r.Totales {
-		asegurarEspacio(columnasTotales)
-		valores := []string{t.TutorNombre, strconv.Itoa(t.Sesiones), strconv.Itoa(t.MinutosVerificados),
-			strconv.Itoa(t.PorEstado[modelo.MinutosPropuestos]), strconv.Itoa(t.PorEstado[modelo.MinutosEnDisputa]),
-			strconv.Itoa(t.PorEstado[modelo.MinutosVerificados]), strconv.Itoa(t.PorEstado[modelo.MinutosAnulados]),
-			strconv.Itoa(t.PorEstado[modelo.EstadoSinRegistro])}
-		x := margenPDF
-		for i, c := range columnasTotales {
-			d.textoAjustado(x+2, y, c.ancho-4, tamanoTablaPDF+1, i == 2, valores[i])
-			x += c.ancho
-		}
-		d.linea(margenPDF, y-4, anchoPaginaPDF-margenPDF, y-4, 0.2)
-		y -= altoFilaPDF
-	}
-
-	return d.bytes(func(d *documentoPDF, pagina, total int) {
+	l := &lienzoReporte{d: nuevoDocumentoPDF(tituloReporte + " " + r.ID), r: r}
+	l.encabezado()
+	l.detalle()
+	l.totales()
+	return l.d.bytes(func(d *documentoPDF, pagina, total int) {
 		d.linea(margenPDF, 30, anchoPaginaPDF-margenPDF, 30, 0.3)
 		d.texto(margenPDF, 18, 7, false, "Reporte "+r.ID+" · Escolares seudonimizados. La huella SHA-256 de este archivo queda en la constancia de descargas de coordinación.")
 		d.texto(anchoPaginaPDF-margenPDF-60, 18, 7, false, fmt.Sprintf("Página %d de %d", pagina, total))
 	})
+}
+
+// encabezado abre una pagina con titulo, periodo, autor y aviso.
+func (l *lienzoReporte) encabezado() {
+	d, r := l.d, l.r
+	d.nuevaPagina()
+	l.y = altoPaginaPDF - margenPDF
+	d.texto(margenPDF, l.y-14, 14, true, "UniApp · "+tituloReporte)
+	l.y -= 30
+	d.texto(margenPDF, l.y, 9, false, fmt.Sprintf("Periodo: %s al %s (hora de Lima)   ·   Tutor: %s",
+		fechaLima(r.Filtro.Desde()), ultimoDiaLima(r.Filtro.Hasta()), filtroTutor(r)))
+	l.y -= 12
+	d.texto(margenPDF, l.y, 9, false, fmt.Sprintf("Generado por: %s   ·   %s (hora de Lima)   ·   Reporte: %s",
+		generadoPor(r), fechaHoraLima(r.GeneradoEn), r.ID))
+	l.y -= 18
+	d.rectanguloGris(margenPDF, l.y-4, anchoPaginaPDF-2*margenPDF, 15, 0.9)
+	d.texto(margenPDF+6, l.y, 8.5, true, "AVISO: "+r.Aviso)
+	l.y -= 22
+}
+
+func (l *lienzoReporte) cabeceraTabla(columnas []columnaPDF) {
+	l.d.rectanguloGris(margenPDF, l.y-4, anchoPaginaPDF-2*margenPDF, altoFilaPDF, 0.82)
+	x := margenPDF
+	for _, c := range columnas {
+		l.d.textoAjustado(x+2, l.y, c.ancho-4, tamanoTablaPDF, true, c.titulo)
+		x += c.ancho
+	}
+	l.y -= altoFilaPDF
+}
+
+// asegurarEspacio pasa a una pagina nueva, repitiendo la cabecera de la
+// tabla, cuando la fila ya no entra.
+func (l *lienzoReporte) asegurarEspacio(columnas []columnaPDF) {
+	if l.y < limiteInferiorPDF {
+		l.encabezado()
+		l.cabeceraTabla(columnas)
+	}
+}
+
+// fila dibuja una fila de la tabla y la linea que la separa de la siguiente.
+func (l *lienzoReporte) fila(columnas []columnaPDF, tamano float64, valores []string, resaltada int) {
+	x := margenPDF
+	for i, c := range columnas {
+		l.d.textoAjustado(x+2, l.y, c.ancho-4, tamano, i == resaltada, valores[i])
+		x += c.ancho
+	}
+	l.d.linea(margenPDF, l.y-4, anchoPaginaPDF-margenPDF, l.y-4, 0.2)
+	l.y -= altoFilaPDF
+}
+
+func (l *lienzoReporte) detalle() {
+	l.d.texto(margenPDF, l.y, 10, true, fmt.Sprintf("Detalle por sesión (%d)", len(l.r.Filas)))
+	l.y -= 16
+	l.cabeceraTabla(columnasPDF)
+	if len(l.r.Filas) == 0 {
+		l.d.texto(margenPDF+2, l.y, 8, false, "No hay sesiones en el período.")
+		l.y -= altoFilaPDF
+	}
+	for _, f := range l.r.Filas {
+		l.asegurarEspacio(columnasPDF)
+		valores := make([]string, len(columnasPDF))
+		for i, c := range columnasPDF {
+			valores[i] = c.valor(f)
+		}
+		l.fila(columnasPDF, tamanoTablaPDF, valores, -1)
+	}
+}
+
+func (l *lienzoReporte) totales() {
+	l.y -= 14
+	if l.y < limiteInferiorPDF+3*altoFilaPDF {
+		l.encabezado()
+	}
+	l.d.texto(margenPDF, l.y, 10, true, "Totales por tutor (solo suman los minutos verificados)")
+	l.y -= 16
+	l.cabeceraTabla(columnasTotalesPDF)
+	for _, t := range l.r.Totales {
+		l.asegurarEspacio(columnasTotalesPDF)
+		l.fila(columnasTotalesPDF, tamanoTablaPDF+1, valoresTotal(t), columnaResaltadaTotales)
+	}
+}
+
+// valoresTotal son las celdas de un tutor, en el orden de las columnas de totales.
+func valoresTotal(t modelo.TotalTutorReporte) []string {
+	return []string{t.TutorNombre, strconv.Itoa(t.Sesiones), strconv.Itoa(t.MinutosVerificados),
+		strconv.Itoa(t.PorEstado[modelo.MinutosPropuestos]), strconv.Itoa(t.PorEstado[modelo.MinutosEnDisputa]),
+		strconv.Itoa(t.PorEstado[modelo.MinutosVerificados]), strconv.Itoa(t.PorEstado[modelo.MinutosAnulados]),
+		strconv.Itoa(t.PorEstado[modelo.EstadoSinRegistro])}
 }
 
 // RegistroReporteJSON es la vista de una constancia de descarga.
