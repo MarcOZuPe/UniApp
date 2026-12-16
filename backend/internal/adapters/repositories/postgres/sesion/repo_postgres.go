@@ -40,7 +40,7 @@ func (repositorio RepositorioPostgres) CrearSesion(
 		sesion.Inicio(),
 		sesion.Fin(),
 	)
-	return traducirErrorDuplicado(err)
+	return siDuplicado(err, ErrSesionDuplicada)
 }
 
 func (repositorio RepositorioPostgres) SesionPorID(
@@ -121,7 +121,7 @@ func (repositorio RepositorioPostgres) DeclararAsistencia(
 		asistencia.DeclaradaEn(),
 	)
 	if err != nil {
-		return Asistencia{}, traducirErrorAsistenciaDuplicada(err)
+		return Asistencia{}, siDuplicado(err, ErrAsistenciaDuplicada)
 	}
 	if err := transaccion.Commit(); err != nil {
 		return Asistencia{}, err
@@ -144,20 +144,10 @@ func cargarSesion(
 		consultaSQL += " FOR UPDATE"
 	}
 
-	var sesionID string
-	var reservaID string
-	var tutorID string
-	var escolarID string
-	var inicio time.Time
-	var fin time.Time
-
+	var sesionID, reservaID, tutorID, escolarID string
+	var inicio, fin time.Time
 	err := transaccion.QueryRowContext(ctx, consultaSQL, consulta.sesionID).Scan(
-		&sesionID,
-		&reservaID,
-		&tutorID,
-		&escolarID,
-		&inicio,
-		&fin,
+		&sesionID, &reservaID, &tutorID, &escolarID, &inicio, &fin,
 	)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, ErrSesionNoEncontrada
@@ -166,27 +156,24 @@ func cargarSesion(
 		return nil, err
 	}
 
-	sesion, err := NuevaSesion(
-		sesionID,
-		reservaID,
-		tutorID,
-		escolarID,
-		inicio,
-		fin,
-	)
+	sesion, err := NuevaSesion(sesionID, reservaID, tutorID, escolarID, inicio, fin)
 	if err != nil {
 		return nil, fmt.Errorf("sesion almacenada invalida: %w", err)
 	}
-	if err := cargarAsistencias(ctx, transaccion, sesion); err != nil {
-		return nil, err
+	return sesion, cargarDetalleSesion(ctx, transaccion, sesion)
+}
+
+// cargarDetalleSesion restaura asistencias, ausencias y resultado, en ese orden.
+func cargarDetalleSesion(ctx context.Context, transaccion *sql.Tx, sesion *Sesion) error {
+	cargadores := []func(context.Context, *sql.Tx, *Sesion) error{
+		cargarAsistencias, cargarAusencias, cargarResultado,
 	}
-	if err := cargarAusencias(ctx, transaccion, sesion); err != nil {
-		return nil, err
+	for _, cargar := range cargadores {
+		if err := cargar(ctx, transaccion, sesion); err != nil {
+			return err
+		}
 	}
-	if err := cargarResultado(ctx, transaccion, sesion); err != nil {
-		return nil, err
-	}
-	return sesion, nil
+	return nil
 }
 
 func cargarAsistencias(
@@ -227,18 +214,15 @@ func cargarAsistencias(
 	return filas.Err()
 }
 
-func traducirErrorDuplicado(err error) error {
-	var errorPostgres *pq.Error
-	if errors.As(err, &errorPostgres) && errorPostgres.Code == "23505" {
-		return ErrSesionDuplicada
-	}
-	return err
-}
+// codigoUnicoViolado es el SQLSTATE de Postgres para una clave unica repetida.
+const codigoUnicoViolado = "23505"
 
-func traducirErrorAsistenciaDuplicada(err error) error {
+// siDuplicado devuelve duplicado si err es una violacion de unicidad; si no,
+// devuelve err tal cual.
+func siDuplicado(err, duplicado error) error {
 	var errorPostgres *pq.Error
-	if errors.As(err, &errorPostgres) && errorPostgres.Code == "23505" {
-		return ErrAsistenciaDuplicada
+	if errors.As(err, &errorPostgres) && errorPostgres.Code == codigoUnicoViolado {
+		return duplicado
 	}
 	return err
 }

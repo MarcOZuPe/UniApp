@@ -6,8 +6,6 @@ import (
 	"errors"
 	"fmt"
 	"time"
-
-	"github.com/lib/pq"
 )
 
 // RepositorioMinutosPostgres implementa RepositorioMinutos (I17).
@@ -30,11 +28,7 @@ func (r RepositorioMinutosPostgres) CrearMinutos(ctx context.Context, registro *
 		registro.SesionID(), string(registro.Estado()), registro.MinutosPropuestos(),
 		nuloSi(registro.MinutosVerificados()), registro.DisputadoPor())
 	if err != nil {
-		var pg *pq.Error
-		if errors.As(err, &pg) && pg.Code == "23505" {
-			return ErrMinutosDuplicados
-		}
-		return err
+		return siDuplicado(err, ErrMinutosDuplicados)
 	}
 	if err := insertarAuditoria(ctx, tx, registro.SesionID(), registro.Auditoria()); err != nil {
 		return err
@@ -155,12 +149,25 @@ func cargarMinutos(ctx context.Context, tx *sql.Tx, sesionID string, bloquear bo
 	d.Estado = EstadoMinutos(estado)
 	d.Verificados = enteroDe(verificados)
 
+	if d.Auditoria, err = cargarAuditoria(ctx, tx, sesionID); err != nil {
+		return nil, err
+	}
+	registro, err := RestaurarRegistroMinutos(d)
+	if err != nil {
+		return nil, fmt.Errorf("minutos almacenados invalidos: %w", err)
+	}
+	return registro, nil
+}
+
+// cargarAuditoria lee la bitacora de minutos de la sesion en orden de registro.
+func cargarAuditoria(ctx context.Context, tx *sql.Tx, sesionID string) ([]DatosEntradaAuditoria, error) {
 	filas, err := tx.QueryContext(ctx, `SELECT accion, actor_id, valor_anterior, valor_nuevo, motivo, registrada_en
 		FROM sesion_minutos_auditoria WHERE sesion_id = $1 ORDER BY id`, sesionID)
 	if err != nil {
 		return nil, err
 	}
 	defer filas.Close()
+	var auditoria []DatosEntradaAuditoria
 	for filas.Next() {
 		var e DatosEntradaAuditoria
 		var accion string
@@ -170,16 +177,9 @@ func cargarMinutos(ctx context.Context, tx *sql.Tx, sesionID string, bloquear bo
 		}
 		e.Accion = AccionMinutos(accion)
 		e.ValorAnterior, e.ValorNuevo = enteroDe(anterior), enteroDe(nuevo)
-		d.Auditoria = append(d.Auditoria, e)
+		auditoria = append(auditoria, e)
 	}
-	if err := filas.Err(); err != nil {
-		return nil, err
-	}
-	registro, err := RestaurarRegistroMinutos(d)
-	if err != nil {
-		return nil, fmt.Errorf("minutos almacenados invalidos: %w", err)
-	}
-	return registro, nil
+	return auditoria, filas.Err()
 }
 
 func insertarAuditoria(ctx context.Context, tx *sql.Tx, sesionID string, entradas []EntradaAuditoria) error {
