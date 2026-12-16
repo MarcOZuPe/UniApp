@@ -15,11 +15,20 @@ import SeccionMinutos from './SeccionMinutos.jsx';
 import '../../styles/sesion.css';
 
 function formatearFecha(valor) {
+  const fecha = new Date(valor);
+  if (Number.isNaN(fecha.getTime())) return 'fecha inválida';
   return new Intl.DateTimeFormat('es-PE', {
     timeZone: 'America/Lima',
     dateStyle: 'medium',
     timeStyle: 'short',
-  }).format(new Date(valor));
+  }).format(fecha);
+}
+
+function duracionEnMinutos(inicio, fin) {
+  const desde = new Date(inicio);
+  const hasta = new Date(fin);
+  if (Number.isNaN(desde.getTime()) || Number.isNaN(hasta.getTime())) return null;
+  return Math.round((hasta.getTime() - desde.getTime()) / 60000);
 }
 
 function esParticipanteDe(sesion, usuarioID) {
@@ -232,7 +241,7 @@ export default function DetalleSesion() {
         <p className="sesion-zona">Horario de Lima (UTC−05:00)</p>
         <p><strong>Inicio:</strong> {formatearFecha(sesion.inicio)}</p>
         <p><strong>Fin:</strong> {formatearFecha(sesion.fin)}</p>
-        <p><strong>Duración:</strong> 60 minutos</p>
+        <p><strong>Duración:</strong> {duracionEnMinutos(sesion.inicio, sesion.fin) ?? '—'} minutos</p>
       </section>
 
       <section className="sesion-tarjeta" aria-labelledby="asistencias-sesion">

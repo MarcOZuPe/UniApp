@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   obtenerMiExpediente,
@@ -6,6 +6,7 @@ import {
 } from '../../../adapters/http/tutorApi.js';
 
 const MAXIMO_ARCHIVO = 10 * 1024 * 1024;
+const MAXIMO_DOCUMENTOS = 5;
 
 function estaVencido(expediente) {
   if (expediente?.estado !== 'aprobado' || !expediente.vence_en) return false;
@@ -17,6 +18,12 @@ function fechaLegible(fecha) {
   return new Date(fecha).toLocaleDateString();
 }
 
+function formatearTamano(bytes) {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
+
 export default function ExpedienteTutor() {
   const [expediente, setExpediente] = useState(null);
   const [sinExpediente, setSinExpediente] = useState(false);
@@ -24,6 +31,8 @@ export default function ExpedienteTutor() {
   const [enviando, setEnviando] = useState(false);
   const [error, setError] = useState('');
   const [camposError, setCamposError] = useState({});
+  const [documentos, setDocumentos] = useState([]);
+  const entradaDocumentos = useRef(null);
 
   async function cargar() {
     setCargando(true);
@@ -47,13 +56,43 @@ export default function ExpedienteTutor() {
     void cargar();
   }, []);
 
+  function limpiarErrorDocumentos() {
+    setCamposError((actuales) => {
+      if (!actuales.documentos) return actuales;
+      const { documentos: _, ...resto } = actuales;
+      return resto;
+    });
+  }
+
+  function seleccionarDocumentos(evento) {
+    const elegidos = Array.from(evento.target.files || []);
+    evento.target.value = '';
+    if (elegidos.length === 0) return;
+
+    const siguientes = [...documentos, ...elegidos];
+    if (siguientes.length > MAXIMO_DOCUMENTOS) {
+      setCamposError((actuales) => ({
+        ...actuales,
+        documentos: `Puedes adjuntar como máximo ${MAXIMO_DOCUMENTOS} archivos PDF.`,
+      }));
+      return;
+    }
+
+    setDocumentos(siguientes);
+    limpiarErrorDocumentos();
+  }
+
+  function quitarDocumento(indice) {
+    setDocumentos((actuales) => actuales.filter((_, posicion) => posicion !== indice));
+    limpiarErrorDocumentos();
+  }
+
   async function enviar(evento) {
     evento.preventDefault();
     setError('');
     setCamposError({});
-    const formulario = new FormData(evento.currentTarget);
-    const documentos = formulario.getAll('documentos');
-    if (documentos.length < 1 || documentos.length > 5) {
+
+    if (documentos.length < 1 || documentos.length > MAXIMO_DOCUMENTOS) {
       setCamposError({ documentos: 'Adjunta entre 1 y 5 archivos PDF.' });
       return;
     }
@@ -61,11 +100,24 @@ export default function ExpedienteTutor() {
       setCamposError({ documentos: 'Cada archivo debe pesar como máximo 10 MB.' });
       return;
     }
+    const noEsPdf = documentos.find((archivo) => {
+      const nombre = String(archivo.name || '').toLowerCase();
+      return !nombre.endsWith('.pdf') || (archivo.type && archivo.type !== 'application/pdf');
+    });
+    if (noEsPdf) {
+      setCamposError({ documentos: 'Solo se aceptan archivos PDF.' });
+      return;
+    }
+
+    const formularioDOM = evento.currentTarget;
+    const formulario = new FormData(formularioDOM);
+    documentos.forEach((archivo) => formulario.append('documentos', archivo, archivo.name));
 
     setEnviando(true);
     try {
       setExpediente(await presentarExpediente(formulario));
       setSinExpediente(false);
+      setDocumentos([]);
     } catch (fallo) {
       setError(fallo.message);
       setCamposError(fallo.campos || {});
@@ -80,6 +132,7 @@ export default function ExpedienteTutor() {
   const estadoVisual = vencido ? 'vencido' : expediente?.estado;
   const mostrarFormulario = !expediente || expediente.estado === 'rechazado' || vencido;
   const puedeReenviar = Boolean(expediente) && (expediente.estado === 'rechazado' || vencido);
+  const maximoAlcanzado = documentos.length >= MAXIMO_DOCUMENTOS;
 
   return (
     <main className="pagina-tutor">
@@ -155,11 +208,53 @@ export default function ExpedienteTutor() {
               />
               {camposError.experiencia && <small className="error">{camposError.experiencia}</small>}
             </label>
-            <label className="campo">
-              Documentos de sustento (PDF, hasta 10 MB cada uno; máximo 5)
-              <input name="documentos" type="file" accept="application/pdf,.pdf" multiple required />
+
+            <div className="campo">
+              <label htmlFor="expediente-documentos">
+                Documentos de sustento (PDF, hasta 10 MB cada uno; máximo 5)
+              </label>
+              <input
+                id="expediente-documentos"
+                ref={entradaDocumentos}
+                type="file"
+                accept="application/pdf,.pdf"
+                multiple
+                className="entrada-archivos-oculta"
+                onChange={seleccionarDocumentos}
+              />
+              <div className="selector-archivos">
+                <button
+                  type="button"
+                  onClick={() => entradaDocumentos.current?.click()}
+                  disabled={enviando || maximoAlcanzado}
+                >
+                  {documentos.length === 0 ? 'Seleccionar archivos PDF' : 'Añadir otro PDF'}
+                </button>
+                <small>{documentos.length} de {MAXIMO_DOCUMENTOS} archivos</small>
+              </div>
+              {documentos.length > 0 && (
+                <ul className="lista-documentos">
+                  {documentos.map((archivo, indice) => (
+                    <li key={`${archivo.name}-${archivo.size}-${indice}`}>
+                      <span>
+                        {archivo.name} <small>({formatearTamano(archivo.size)})</small>
+                      </span>
+                      <button
+                        type="button"
+                        className="quitar-documento"
+                        onClick={() => quitarDocumento(indice)}
+                        disabled={enviando}
+                        aria-label={`Quitar ${archivo.name}`}
+                      >
+                        Quitar
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
               {camposError.documentos && <small className="error">{camposError.documentos}</small>}
-            </label>
+            </div>
+
             <button type="submit" disabled={enviando}>
               {enviando ? 'Enviando…' : puedeReenviar ? 'Volver a presentar' : 'Enviar a revisión'}
             </button>

@@ -136,7 +136,7 @@ func TestI05DeclaracionAsistencia(testingT *testing.T) {
 	}
 }
 
-func TestI05DeclaracionSinOrigin(testingT *testing.T) {
+func TestI05DeclaracionSinOrigenRechazada(testingT *testing.T) {
 	entorno := prepararEntornoI05(testingT)
 	tutor := iniciarSesionI05(testingT, entorno.manejador, "tutor.prueba@uni.edu.pe")
 
@@ -146,8 +146,8 @@ func TestI05DeclaracionSinOrigin(testingT *testing.T) {
 		ruta:      "/api/sesion/sesion-i05/asistencias",
 		cookie:    tutor,
 	})
-	if respuesta.Code != http.StatusCreated {
-		testingT.Fatalf("esperado 201 sin Origin, obtenido %d: %s", respuesta.Code, respuesta.Body.String())
+	if respuesta.Code != http.StatusForbidden {
+		testingT.Fatalf("I19: una petición que cambia estado sin Origin/Referer debe rechazarse, obtenido %d: %s", respuesta.Code, respuesta.Body.String())
 	}
 }
 

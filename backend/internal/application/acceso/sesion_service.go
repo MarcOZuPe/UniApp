@@ -2,6 +2,7 @@ package acceso
 
 import (
 	"context"
+	"errors"
 )
 
 type SesionService struct {
@@ -27,7 +28,9 @@ func (servicio *SesionService) Ingresar(ctx context.Context, credenciales Creden
 
 	usuario, err := servicio.autenticar(ctx, credenciales)
 	if err != nil {
-		_ = servicio.lockout.RegistrarFallo(ctx, credenciales.Email)
+		if errors.Is(err, ErrCredenciales) {
+			_ = servicio.lockout.RegistrarFallo(ctx, credenciales.Email)
+		}
 		return "", nil, err
 	}
 
@@ -40,15 +43,27 @@ func (servicio *SesionService) Ingresar(ctx context.Context, credenciales Creden
 	return token, usuario, nil
 }
 
-func (servicio *SesionService) Salir(context.Context, string) error {
-	// La sesión es autocontenida: el cliente la elimina borrando su cookie.
-	// No existe estado de sesión en el servidor que revocar.
-	return nil
+func (servicio *SesionService) Salir(ctx context.Context, token string) error {
+	return servicio.RepositorioSesiones.EliminarSesion(ctx, servicio.Tokens.Hash(token))
 }
 
 func (servicio *SesionService) UsuarioDeSesion(ctx context.Context, token string) (*Usuario, error) {
+	registrada, err := servicio.RepositorioSesiones.SesionPorHash(ctx, servicio.Tokens.Hash(token))
+	if err != nil {
+		if errors.Is(err, ErrNoEncontrado) {
+			return nil, ErrNoEncontrado
+		}
+		return nil, err
+	}
+	if !registrada.ExpiraEn.After(servicio.Ahora()) {
+		_ = servicio.RepositorioSesiones.EliminarSesion(ctx, servicio.Tokens.Hash(token))
+		return nil, ErrNoEncontrado
+	}
 	sesion, err := servicio.TokensSesion.Verificar(token, servicio.Ahora())
 	if err != nil {
+		return nil, ErrNoEncontrado
+	}
+	if registrada.UsuarioID != sesion.UsuarioID {
 		return nil, ErrNoEncontrado
 	}
 	usuario, err := servicio.RepositorioUsuarios.UsuarioPorID(ctx, sesion.UsuarioID)
@@ -68,7 +83,14 @@ func (servicio *SesionService) autenticar(ctx context.Context, credenciales Cred
 		hash = usuario.ClaveHash
 	}
 	credencialesValidas := servicio.Hasher.Verify(credenciales.Clave, hash)
-	if err != nil || !credencialesValidas || !usuario.Activo || !usuario.EmailConfirmado {
+	if err != nil {
+		servicio.Bus.Notificar(Event{Nombre: IngresoFallido, Payload: map[string]any{"usuario_id": "-", "rol": "-"}})
+		if errors.Is(err, ErrNoEncontrado) {
+			return nil, ErrCredenciales
+		}
+		return nil, err
+	}
+	if !credencialesValidas || !usuario.Activo || !usuario.EmailConfirmado {
 		servicio.Bus.Notificar(Event{Nombre: IngresoFallido, Payload: map[string]any{"usuario_id": "-", "rol": "-"}})
 		return nil, ErrCredenciales
 	}
@@ -77,8 +99,14 @@ func (servicio *SesionService) autenticar(ctx context.Context, credenciales Cred
 
 func (servicio *SesionService) abrirSesion(ctx context.Context, usuario *Usuario) (string, error) {
 	momento := servicio.Ahora()
-	token, err := servicio.TokensSesion.Firmar(usuario, momento.Add(DuracionSesion))
+	expira := momento.Add(DuracionSesion)
+	token, err := servicio.TokensSesion.Firmar(usuario, expira)
 	if err != nil {
+		return "", err
+	}
+	if err := servicio.RepositorioSesiones.GuardarSesion(ctx, Sesion{
+		TokenHash: servicio.Tokens.Hash(token), UsuarioID: usuario.ID, ExpiraEn: expira,
+	}); err != nil {
 		return "", err
 	}
 	_ = servicio.RepositorioUsuarios.RegistrarIngreso(ctx, usuario.ID, momento)

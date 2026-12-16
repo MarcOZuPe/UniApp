@@ -1,6 +1,6 @@
 CREATE TABLE sesion_sesiones (
     id TEXT PRIMARY KEY,
-    reserva_id TEXT NOT NULL UNIQUE,
+    reserva_id UUID NOT NULL UNIQUE REFERENCES reservas(id),
     tutor_id TEXT NOT NULL,
     escolar_id TEXT NOT NULL,
     inicio TIMESTAMPTZ NOT NULL,
@@ -9,7 +9,7 @@ CREATE TABLE sesion_sesiones (
     CONSTRAINT chk_sesion_identificadores
         CHECK (
             length(trim(id)) > 0
-            AND length(trim(reserva_id)) > 0
+            AND reserva_id IS NOT NULL
             AND length(trim(tutor_id)) > 0
             AND length(trim(escolar_id)) > 0
         ),

@@ -41,6 +41,7 @@ func NuevoServicio(dependencias Dependencias) *Servicio {
 	}
 	nucleo := &Nucleo{
 		RepositorioUsuarios:       dependencias.Repositorio,
+		RepositorioSesiones:       dependencias.Repositorio,
 		RepositorioFacultades:     dependencias.Repositorio,
 		RepositorioPerfil:         dependencias.Repositorio,
 		RepositorioLogs:           dependencias.Repositorio,

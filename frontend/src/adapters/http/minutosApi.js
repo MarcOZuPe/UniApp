@@ -1,7 +1,7 @@
-import { crearClienteHttp } from '../../infrastructure/http/fetchClient.js';
+import { crearApiAutenticada } from './apiAcceso.js';
 
 // I17: minutos verificados. La identidad y la hora las fija el servidor.
-export function crearMinutosApi(cliente = crearClienteHttp()) {
+export function crearMinutosApi(cliente = crearApiAutenticada()) {
   const sesion = (id) => `/api/sesion/${encodeURIComponent(id)}/minutos`;
   const coordinacion = (id) => `/api/minutos/${encodeURIComponent(id)}`;
   return {

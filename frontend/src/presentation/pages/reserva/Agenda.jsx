@@ -11,6 +11,16 @@ function esProxima(reserva, ahora) {
   return new Date(reserva.fin).getTime() > ahora;
 }
 
+const ETIQUETAS_ESTADO_RESERVA = {
+  confirmada: 'Confirmada',
+  cancelada: 'Cancelada',
+  reprogramada: 'Reprogramada',
+};
+
+function describirEstadoReserva(estado) {
+  return ETIQUETAS_ESTADO_RESERVA[estado] ?? 'Estado desconocido';
+}
+
 function ListaReservas({ reservas, rol, onCambio }) {
   const navigate = useNavigate();
   const [abriendoReserva, setAbriendoReserva] = useState(null);
@@ -68,7 +78,7 @@ function ListaReservas({ reservas, rol, onCambio }) {
             </p>
 
             <p>
-              <strong>Estado:</strong> {reserva.estado}
+              <strong>Estado:</strong> {describirEstadoReserva(reserva.estado)}
             </p>
 
             <p>
@@ -122,6 +132,12 @@ export default function Agenda() {
   const [error, setError] = useState('');
   const [periodo, setPeriodo] = useState('proximas');
   const [version, setVersion] = useState(0);
+  const [ahora, setAhora] = useState(() => Date.now());
+
+  useEffect(() => {
+    const temporizador = setInterval(() => setAhora(Date.now()), 30_000);
+    return () => clearInterval(temporizador);
+  }, []);
 
   useEffect(() => {
     let activo = true;
@@ -150,8 +166,6 @@ export default function Agenda() {
       activo = false;
     };
   }, [version]);
-
-  const ahora = Date.now();
 
   const proximas = reservas.filter((reserva) =>
     esProxima(reserva, ahora)

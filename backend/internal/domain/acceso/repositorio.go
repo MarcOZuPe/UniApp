@@ -43,6 +43,7 @@ type RepositorioTokens interface {
 	UsuarioDeTokenRecuperacion(ctx context.Context, hashToken []byte, ahora time.Time) (string, error)
 	ConsumirTokenRecuperacion(ctx context.Context, hashToken []byte, ahora time.Time) (string, error)
 	GuardarTokenConfirmacion(ctx context.Context, token TokenConfirmacion) error
+	UsuarioDeTokenConfirmacion(ctx context.Context, hashToken []byte, ahora time.Time) (string, error)
 	ConsumirTokenConfirmacion(ctx context.Context, hashToken []byte, ahora time.Time) (string, error)
 }
 

@@ -17,6 +17,7 @@ function construirPeticion(metodo, cuerpo, formulario = false) {
     credentials: 'same-origin',
     headers: cuerpo && !formulario ? CABECERAS_JSON : {},
     body: cuerpo ? (formulario ? cuerpo : JSON.stringify(cuerpo)) : undefined,
+    signal: AbortSignal.timeout(15000),
   };
 }
 
@@ -34,7 +35,10 @@ async function interpretarCuerpo(respuesta) {
   try {
     return JSON.parse(texto);
   } catch {
-    return null;
+    throw new ErrorApi(respuesta.status || 500, {
+      codigo: 'respuesta_invalida',
+      mensaje: 'El servidor devolvió una respuesta no válida.',
+    });
   }
 }
 

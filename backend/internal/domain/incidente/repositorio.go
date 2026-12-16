@@ -7,6 +7,7 @@ import (
 
 type Repositorio interface {
 	TutoriasDeEscolar(ctx context.Context, escolarID string, ahora time.Time) ([]Tutoria, error)
+	TutoriasDeEscolares(ctx context.Context, escolaresID []string, ahora time.Time) ([]Tutoria, error)
 	TutoriaDeEscolar(ctx context.Context, escolarID, reservaID string, ahora time.Time) (*Tutoria, error)
 	EscolaresDeApoderado(ctx context.Context, apoderadoID string) ([]EscolarVinculado, error)
 	EsApoderadoDe(ctx context.Context, apoderadoID, escolarID string) (bool, error)

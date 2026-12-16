@@ -46,7 +46,7 @@ func (servicio *CoordinadoresService) Eliminar(
 	if err := servicio.RepositorioUsuarios.DesactivarUsuario(ctx, coordinador.ID); err != nil {
 		return err
 	}
-	// El middleware comprueba Activo en cada petición; no hay sesión que borrar.
+	_ = servicio.RepositorioSesiones.EliminarSesionesDeUsuario(ctx, coordinador.ID)
 	return nil
 }
 

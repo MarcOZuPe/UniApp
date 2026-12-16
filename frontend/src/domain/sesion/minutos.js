@@ -12,12 +12,20 @@ export const ETIQUETAS_ESTADO = {
 };
 
 export function minutosValidos(valor, minimo = 1) {
+  if (typeof valor !== 'number' && typeof valor !== 'string') return false;
+  if (typeof valor === 'string') {
+    const texto = valor.trim();
+    if (!/^\d+$/.test(texto)) return false;
+    valor = texto;
+  }
   const numero = Number(valor);
   return Number.isInteger(numero) && numero >= minimo && numero <= MAX_MINUTOS;
 }
 
 export function motivoValido(motivo) {
-  const limpio = (motivo || '').trim();
+  const limpio = String(motivo ?? '')
+    .replace(/[\u200B-\u200D\u2060\uFEFF]/g, '')
+    .trim();
   return limpio.length > 0 && Array.from(limpio).length <= MAX_MOTIVO;
 }
 

@@ -81,3 +81,27 @@ func TestB19PoolDebeConfigurarInactivasYCaducidad(t *testing.T) {
 		}
 	}
 }
+
+// I19: la retención arranca con plazos aprobados y una bitácora que admite la
+// categoría y el actor del job.
+func TestI19RetencionConPlazosAprobadosYAuditoria(t *testing.T) {
+	contenido, err := fs.ReadFile(FS, "022_retencion.up.sql")
+	if err != nil {
+		t.Fatalf("no se pudo leer la migración de retención: %v", err)
+	}
+	sql := string(contenido)
+	for _, fragmento := range []string{
+		"CREATE TABLE retencion_politicas",
+		"CREATE TABLE retencion_excepciones",
+		"'evidencias_incidente', 365",
+		"'adjuntos_reserva', 180",
+		"'documentos_tutor', 365",
+		"'sesiones_expiradas', 30",
+		"'retencion'",
+		"'sistema'",
+	} {
+		if !strings.Contains(sql, fragmento) {
+			t.Fatalf("I19: falta %q en la migración de retención", fragmento)
+		}
+	}
+}

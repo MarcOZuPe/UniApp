@@ -24,6 +24,15 @@ func (r *repositorioPrueba) TutoriasDeEscolar(_ context.Context, escolarID strin
 	return r.tutorias[escolarID], nil
 }
 
+func (r *repositorioPrueba) TutoriasDeEscolares(_ context.Context, escolaresID []string, _ time.Time) ([]Tutoria, error) {
+	r.consultasTutorias++
+	resultado := make([]Tutoria, 0)
+	for _, escolarID := range escolaresID {
+		resultado = append(resultado, r.tutorias[escolarID]...)
+	}
+	return resultado, nil
+}
+
 func (r *repositorioPrueba) TutoriaDeEscolar(context.Context, string, string, time.Time) (*Tutoria, error) {
 	if r.tutoria == nil {
 		return nil, ErrTutoriaNoEncontrada

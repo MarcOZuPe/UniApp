@@ -18,6 +18,14 @@ func (r *reservasFalsas) Cancelada(_ context.Context, reservaID string) (bool, e
 	return r.canceladas[reservaID], nil
 }
 
+func (r *reservasFalsas) Canceladas(_ context.Context, reservaIDs []string) (map[string]bool, error) {
+	estados := make(map[string]bool, len(reservaIDs))
+	for _, reservaID := range reservaIDs {
+		estados[reservaID] = r.canceladas[reservaID]
+	}
+	return estados, nil
+}
+
 var inicioI17 = time.Date(2026, 11, 10, 15, 0, 0, 0, time.UTC)
 
 func prepararServicioI17(t *testing.T) (ServicioMinutos, *reservasFalsas, time.Time) {
@@ -61,14 +69,14 @@ func TestI17ServicioCancelacionPosteriorAnulaYSumaCero(t *testing.T) {
 	if err != nil || total.Verificados != 0 {
 		t.Fatalf("tras cancelar debe sumar 0: %d %v", total.Verificados, err)
 	}
-	// La anulacion quedo persistida y auditada, no solo calculada.
+	// F-06: una lectura (Total) no debe persistir la anulacion; el calculo se
+	// hace sobre una copia en memoria.
 	registro, err := servicio.Minutos.MinutosPorSesion(ctx, "sesion-a")
 	if err != nil {
 		t.Fatal(err)
 	}
-	auditoria := registro.Auditoria()
-	if registro.Estado() != dominio.MinutosAnulados || auditoria[len(auditoria)-1].Accion() != dominio.AccionAnular {
-		t.Fatal("la anulacion debe persistirse con auditoria")
+	if registro.Estado() == dominio.MinutosAnulados {
+		t.Fatal("una lectura no debe persistir la anulacion")
 	}
 	if _, err := servicio.Ajustar(ctx, "sesion-a", "coord", 60, "x", ahora); !errors.Is(err, ErrSesionCancelada) {
 		t.Fatalf("no se debe poder ajustar una sesion cancelada: %v", err)

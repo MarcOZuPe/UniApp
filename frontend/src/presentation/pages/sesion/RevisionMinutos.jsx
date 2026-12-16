@@ -12,6 +12,7 @@ function TarjetaPendiente({ registro, api, alCambiar }) {
   const [enviando, setEnviando] = useState(false);
   const [error, setError] = useState('');
   const [auditoria, setAuditoria] = useState(null);
+  const [confirmandoAprobacion, setConfirmandoAprobacion] = useState(false);
   const enDisputa = registro.estado === 'en_disputa';
 
   async function ejecutar(accion) {
@@ -66,13 +67,27 @@ function TarjetaPendiente({ registro, api, alCambiar }) {
           </div>
         </dl>
 
-        {!enDisputa && (
+        {!enDisputa && !confirmandoAprobacion && (
           <div className="minutos-aprobar">
             <button type="button" className="sesion-declarar" disabled={enviando}
-              onClick={() => ejecutar(() => api.aprobar(id))}>
+              onClick={() => setConfirmandoAprobacion(true)}>
               Aprobar {registro.minutos_propuestos} min
             </button>
             <p className="sesion-zona">Aprueba los minutos tal como los propuso el tutor.</p>
+          </div>
+        )}
+
+        {!enDisputa && confirmandoAprobacion && (
+          <div className="minutos-aprobar">
+            <p className="sesion-zona">Confirma la aprobación de {registro.minutos_propuestos} minutos.</p>
+            <button type="button" className="sesion-declarar" disabled={enviando}
+              onClick={() => { setConfirmandoAprobacion(false); void ejecutar(() => api.aprobar(id)); }}>
+              Confirmar aprobación
+            </button>
+            <button type="button" className="minutos-secundario" disabled={enviando}
+              onClick={() => setConfirmandoAprobacion(false)}>
+              Cancelar
+            </button>
           </div>
         )}
 
@@ -166,6 +181,7 @@ export default function RevisionMinutos({ api = minutosApi }) {
         </ul>
       )}
       {error && <p role="alert" className="error">{error}</p>}
+      {error && <p><button type="button" onClick={cargar}>Reintentar</button></p>}
     </main>
   );
 }

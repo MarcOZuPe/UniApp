@@ -232,6 +232,18 @@ func (r *RepositorioMemoria) SlotTomado(_ context.Context, slotID string) (bool,
 	return tomado, nil
 }
 
+func (r *RepositorioMemoria) SlotsTomados(_ context.Context, slotsID []string) (map[string]bool, error) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	ocupados := make(map[string]bool, len(slotsID))
+	for _, slotID := range slotsID {
+		if _, tomado := r.slots[slotID]; tomado {
+			ocupados[slotID] = true
+		}
+	}
+	return ocupados, nil
+}
+
 func (r *RepositorioMemoria) ContarAdjuntos(_ context.Context, reservaID string) (int, error) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
@@ -243,6 +255,35 @@ func (r *RepositorioMemoria) AgregarAdjunto(_ context.Context, reservaID string,
 	defer r.mu.Unlock()
 	if _, existe := r.reservas[reservaID]; !existe {
 		return nil, ErrReservaNoEncontrada
+	}
+	r.secuenciaAdjunto++
+	guardado := *adjunto
+	guardado.ID = fmt.Sprintf("a-%d", r.secuenciaAdjunto)
+	if guardado.CreadoEn.IsZero() {
+		guardado.CreadoEn = time.Now().UTC()
+	}
+	r.adjuntos[guardado.ID] = &guardado
+	r.adjuntosPorReserva[reservaID] = append(r.adjuntosPorReserva[reservaID], guardado.ID)
+	copia := guardado
+	return &copia, nil
+}
+
+// AgregarAdjuntoConLimite cuenta, deduplica e inserta bajo el mismo bloqueo.
+func (r *RepositorioMemoria) AgregarAdjuntoConLimite(_ context.Context, reservaID string, adjunto *Adjunto, maximo int) (*Adjunto, error) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if _, existe := r.reservas[reservaID]; !existe {
+		return nil, ErrReservaNoEncontrada
+	}
+	ids := r.adjuntosPorReserva[reservaID]
+	for _, id := range ids {
+		if guardado := r.adjuntos[id]; guardado != nil && guardado.Huella != "" && guardado.Huella == adjunto.Huella {
+			copia := *guardado
+			return &copia, nil
+		}
+	}
+	if len(ids) >= maximo {
+		return nil, ErrAdjuntosLlenos
 	}
 	r.secuenciaAdjunto++
 	guardado := *adjunto

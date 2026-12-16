@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 
 import { obtenerCatalogo, solicitarColegio } from '../../../adapters/http/catalogoApi.js';
@@ -15,24 +15,27 @@ export default function Catalogo() {
   const [error, setError] = useState('');
   const [confirmacion, setConfirmacion] = useState('');
 
-  useEffect(() => {
-    let vigente = true;
-    Promise.all([obtenerCatalogo(), obtenerPerfilesPublicos()])
-      .then(([datos, resultadoPerfiles]) => {
-        if (!vigente) return;
-        setCatalogo(datos);
-        setPerfiles(resultadoPerfiles.perfiles);
-      })
-      .catch((fallo) => {
-        if (vigente) setError(fallo.message);
-      })
-      .finally(() => {
-        if (vigente) setCargando(false);
-      });
-    return () => {
-      vigente = false;
-    };
+  const cargar = useCallback(async () => {
+    setCargando(true);
+    setError('');
+    const [resultadoCatalogo, resultadoPerfiles] = await Promise.allSettled([
+      obtenerCatalogo(),
+      obtenerPerfilesPublicos(),
+    ]);
+    if (resultadoCatalogo.status === 'fulfilled') setCatalogo(resultadoCatalogo.value);
+    if (resultadoPerfiles.status === 'fulfilled') {
+      setPerfiles(resultadoPerfiles.value?.perfiles ?? []);
+    }
+    const errores = [resultadoCatalogo, resultadoPerfiles]
+      .filter((resultado) => resultado.status === 'rejected')
+      .map((resultado) => resultado.reason?.message || 'No se pudo cargar el catálogo.');
+    setError(errores.join(' '));
+    setCargando(false);
   }, []);
+
+  useEffect(() => {
+    cargar();
+  }, [cargar]);
 
   async function enviarSolicitud(evento) {
     evento.preventDefault();
@@ -61,6 +64,7 @@ export default function Catalogo() {
     <main className="pagina-catalogo">
       <h1>Catálogo de cursos y tutores</h1>
       {error && <p className="error" role="alert">{error}</p>}
+      {error && <p><button type="button" onClick={cargar}>Reintentar</button></p>}
       {catalogo && (
         <>
           <p>

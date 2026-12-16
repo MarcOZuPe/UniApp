@@ -12,6 +12,7 @@ const DuracionSesion = 12 * time.Hour
 
 type Nucleo struct {
 	RepositorioUsuarios       RepositorioUsuarios
+	RepositorioSesiones       RepositorioSesiones
 	RepositorioFacultades     RepositorioFacultades
 	RepositorioPerfil         RepositorioPerfil
 	RepositorioLogs           RepositorioLogs

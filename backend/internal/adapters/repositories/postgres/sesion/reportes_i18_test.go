@@ -16,7 +16,9 @@ func TestI18PostgresSesionesEntreYConstancia(t *testing.T) {
 
 	desde := time.Date(2026, 11, 1, 5, 0, 0, 0, time.UTC)
 	crear := func(id, tutor string, inicio time.Time) {
-		s, err := NuevaSesion(id, "reserva-"+id, tutor, "escolar-"+id, inicio, inicio.Add(DuracionSesion))
+		reservaID := uuidPrueba("reserva-" + id)
+		reservaParaSesion(t, db, ctx, reservaID, inicio)
+		s, err := NuevaSesion(id, reservaID, tutor, "escolar-"+id, inicio, inicio.Add(DuracionSesion))
 		if err != nil {
 			t.Fatal(err)
 		}

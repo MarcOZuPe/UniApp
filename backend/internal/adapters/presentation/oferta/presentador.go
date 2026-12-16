@@ -44,12 +44,21 @@ func PresentarDisponibilidad(cupo modelo.CupoSemanal, slots []modelo.SlotSemanal
 }
 
 func EscribirJSON(w http.ResponseWriter, estado int, valor any) {
+	if valor == nil {
+		w.Header().Set("Content-Type", "application/json; charset=utf-8")
+		w.Header().Set("Cache-Control", "no-store")
+		w.WriteHeader(estado)
+		return
+	}
+	cuerpo, err := json.Marshal(valor)
+	if err != nil {
+		EscribirError(w, http.StatusInternalServerError, "serializacion", "No se pudo preparar la respuesta.", nil)
+		return
+	}
 	w.Header().Set("Content-Type", "application/json; charset=utf-8")
 	w.Header().Set("Cache-Control", "no-store")
 	w.WriteHeader(estado)
-	if valor != nil {
-		_ = json.NewEncoder(w).Encode(valor)
-	}
+	_, _ = w.Write(append(cuerpo, '\n'))
 }
 
 func EscribirError(w http.ResponseWriter, estado int, codigo, mensaje string, campos map[string]string) {

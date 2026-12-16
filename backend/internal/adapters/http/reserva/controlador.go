@@ -320,6 +320,13 @@ func decodificarCuerpo(w http.ResponseWriter, r *http.Request, destino any) bool
 		})
 		return false
 	}
+	if err := decodificador.Decode(&struct{}{}); !errors.Is(err, io.EOF) {
+		vistaAcceso.EscribirError(w, vistaAcceso.RespuestaError{
+			Estado: http.StatusBadRequest, Codigo: "solicitud_invalida",
+			Mensaje: "El cuerpo de la solicitud no es válido.",
+		})
+		return false
+	}
 	return true
 }
 

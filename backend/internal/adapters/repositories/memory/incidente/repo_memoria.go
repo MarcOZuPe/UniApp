@@ -37,12 +37,20 @@ func (r *RepositorioMemoria) SembrarVinculacion(apoderadoID string, escolar Esco
 	r.escolares[apoderadoID] = append(r.escolares[apoderadoID], escolar)
 }
 
-func (r *RepositorioMemoria) TutoriasDeEscolar(_ context.Context, escolarID string, ahora time.Time) ([]Tutoria, error) {
+func (r *RepositorioMemoria) TutoriasDeEscolar(ctx context.Context, escolarID string, ahora time.Time) ([]Tutoria, error) {
+	return r.TutoriasDeEscolares(ctx, []string{escolarID}, ahora)
+}
+
+func (r *RepositorioMemoria) TutoriasDeEscolares(_ context.Context, escolaresID []string, ahora time.Time) ([]Tutoria, error) {
 	r.mu.RLock()
 	defer r.mu.RUnlock()
+	buscados := make(map[string]bool, len(escolaresID))
+	for _, escolarID := range escolaresID {
+		buscados[escolarID] = true
+	}
 	resultado := make([]Tutoria, 0)
 	for _, tutoria := range r.tutorias {
-		if tutoria.EscolarID == escolarID && !tutoria.Fin.After(ahora) {
+		if buscados[tutoria.EscolarID] && !tutoria.Fin.After(ahora) {
 			resultado = append(resultado, tutoria)
 		}
 	}

@@ -22,7 +22,12 @@ func NuevoRepositorioMemoria() *RepositorioMemoria {
 	}
 }
 
-func (r *RepositorioMemoria) Guardar(_ context.Context, expediente *Expediente) error {
+func (r *RepositorioMemoria) Guardar(ctx context.Context, expediente *Expediente) error {
+	_, err := r.GuardarYReemplazar(ctx, expediente)
+	return err
+}
+
+func (r *RepositorioMemoria) GuardarYReemplazar(_ context.Context, expediente *Expediente) ([]string, error) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	copia := Copiar(expediente)
@@ -30,8 +35,10 @@ func (r *RepositorioMemoria) Guardar(_ context.Context, expediente *Expediente) 
 		copia.FacultadID = "1"
 	}
 	anterior := r.expedientes[expediente.TutorID]
+	reemplazados := make([]string, 0)
 	if anterior != nil {
 		for _, documento := range anterior.Documentos {
+			reemplazados = append(reemplazados, documento.ID)
 			delete(r.propietario, documento.ID)
 			delete(r.documentos, documento.ID)
 		}
@@ -41,7 +48,7 @@ func (r *RepositorioMemoria) Guardar(_ context.Context, expediente *Expediente) 
 		r.documentos[documento.ID] = documento
 	}
 	r.expedientes[expediente.TutorID] = copia
-	return nil
+	return reemplazados, nil
 }
 
 func (r *RepositorioMemoria) PorTutor(_ context.Context, tutorID string) (*Expediente, error) {

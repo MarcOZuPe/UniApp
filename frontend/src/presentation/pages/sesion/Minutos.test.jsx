@@ -84,6 +84,7 @@ describe('I17: bandeja de revisión de coordinación', () => {
     };
     abrir(api);
     fireEvent.click(await screen.findByRole('button', { name: 'Aprobar 45 min' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Confirmar aprobación' }));
     await screen.findByText('No hay minutos pendientes de revisión.');
     expect(api.aprobar).toHaveBeenCalledWith('sesion-1');
   });

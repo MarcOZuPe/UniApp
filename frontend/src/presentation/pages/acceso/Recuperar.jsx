@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import Campo from '../../components/Campo.jsx';
 import { useFormulario } from '../../hooks/useFormulario.js';
@@ -11,18 +11,26 @@ export default function Recuperar() {
   const { formulario, actualizarCampo } = useFormulario(FORMULARIO_INICIAL);
   const [errorCorreo, setErrorCorreo] = useState('');
   const [mensajeConfirmacion, setMensajeConfirmacion] = useState('');
+  const [enviando, setEnviando] = useState(false);
+  const envioEnCurso = useRef(false);
 
   async function enviarSolicitud(evento) {
     evento.preventDefault();
+    if (envioEnCurso.current) return;
     const erroresFormulario = validarRecuperar(formulario);
     setErrorCorreo(erroresFormulario.email || '');
     if (erroresFormulario.email) return;
 
+    envioEnCurso.current = true;
+    setEnviando(true);
     try {
       const respuestaSolicitud = await solicitarRecuperacion(formulario.email.trim());
       setMensajeConfirmacion(respuestaSolicitud.mensaje);
     } catch (errorSolicitud) {
       setErrorCorreo(errorSolicitud.message);
+    } finally {
+      envioEnCurso.current = false;
+      setEnviando(false);
     }
   }
 
@@ -39,7 +47,9 @@ export default function Recuperar() {
             onChange={actualizarCampo('email')}
             error={errorCorreo}
           />
-          <button type="submit">Enviar enlace</button>
+          <button type="submit" disabled={enviando}>
+            Enviar enlace
+          </button>
         </form>
       )}
       <p><Link to="/ingreso">Volver a ingresar</Link></p>

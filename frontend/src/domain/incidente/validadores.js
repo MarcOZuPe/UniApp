@@ -13,8 +13,19 @@ export const EXTENSIONES_EVIDENCIA = ['.pdf', '.jpg', '.jpeg', '.png'];
 export function validarEvidencia(archivo) {
   if (!archivo) return 'Selecciona un archivo.';
   const nombre = String(archivo.name || '').toLowerCase();
-  if (!EXTENSIONES_EVIDENCIA.some((extension) => nombre.endsWith(extension))) {
+  const extension = EXTENSIONES_EVIDENCIA.find((candidata) => nombre.endsWith(candidata));
+  if (!extension) {
     return 'La evidencia debe ser PDF, JPG o PNG.';
+  }
+  const tipo = String(archivo.type || '').toLowerCase();
+  const tiposPorExtension = {
+    '.pdf': ['application/pdf'],
+    '.jpg': ['image/jpeg'],
+    '.jpeg': ['image/jpeg'],
+    '.png': ['image/png'],
+  };
+  if (tipo && !tiposPorExtension[extension].includes(tipo)) {
+    return 'La evidencia debe ser PDF, JPG o PNG y coincidir con su tipo real.';
   }
   if (!archivo.size) return 'La evidencia está vacía.';
   if (archivo.size > TAMANO_MAXIMO_EVIDENCIA) return 'Cada evidencia debe pesar como máximo 10 MB.';

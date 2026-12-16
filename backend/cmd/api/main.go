@@ -97,6 +97,7 @@ func main() {
 	}
 
 	controlador := ctrl.Nuevo(servicio, configuracion.CookieSegura)
+	retencion := nuevoManejadorRetencion(ctx, baseDatos, configuracion, controlador.Autenticar(), registro)
 
 	servicioTutor := modeloTutor.NuevoServicio(
 		tutorRepo.RepositorioPostgres{DB: baseDatos},
@@ -151,6 +152,7 @@ func main() {
 		tutores,
 		catalogo,
 		reservas,
+		retencion,
 		registro,
 		configuracion,
 		baseDatos,
@@ -407,12 +409,14 @@ func construirManejador(
 	tutores http.Handler,
 	catalogo http.Handler,
 	reservas *modeloReserva.Servicio,
+	retencion http.Handler,
 	registro *log.Logger,
 	configuracion config.Config,
 	baseDatos *sql.DB,
 ) http.Handler {
 	raiz := http.NewServeMux()
 
+	raiz.Handle("/api/administracion/retencion/", retencion)
 	raiz.Handle("/api/tutor/", tutores)
 	raiz.Handle("/api/catalogo", catalogo)
 	raiz.Handle("/api/catalogo/", catalogo)
@@ -446,6 +450,7 @@ func construirManejadorConSesion(
 	tutores http.Handler,
 	catalogo http.Handler,
 	reservas *modeloReserva.Servicio,
+	retencion http.Handler,
 	registro *log.Logger,
 	configuracion config.Config,
 	baseDatos *sql.DB,
@@ -480,6 +485,7 @@ func construirManejadorConSesion(
 			tutores,
 			catalogo,
 			reservas,
+			retencion,
 			registro,
 			configuracion,
 			baseDatos,

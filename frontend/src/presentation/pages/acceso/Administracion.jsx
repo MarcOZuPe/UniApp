@@ -41,27 +41,36 @@ export default function Administracion() {
   const [mensaje, setMensaje] = useState('');
   const [errorGeneral, setErrorGeneral] = useState('');
 
-  function aplicarDatos({ generalesRecibidos, facultadesRecibidas, logsRecibidos }) {
+  function aplicarDatos({ generalesRecibidos, facultadesRecibidas, logsRecibidos, errores = [] }) {
     setGenerales(generalesRecibidos);
     setFacultades(facultadesRecibidas);
     setLogs(logsRecibidos);
+    setErrorGeneral(errores.join(' '));
   }
 
   async function consultarAdministracion() {
-    const [respuestaGenerales, respuestaFacultades, respuestaLogs] = await Promise.all([
+    const [generales, facultades, logs] = await Promise.allSettled([
       listarGenerales(),
       listarFacultades(),
       listarLogsAdministracion(100),
     ]);
+    const errores = [generales, facultades, logs]
+      .filter((resultado) => resultado.status === 'rejected')
+      .map((resultado) => resultado.reason?.message || 'No se pudo cargar una sección.');
     return {
-      generalesRecibidos: respuestaGenerales?.coordinadores_generales ?? [],
-      facultadesRecibidas: respuestaFacultades?.facultades ?? [],
-      logsRecibidos: respuestaLogs?.logs ?? [],
+      generalesRecibidos: generales.status === 'fulfilled'
+        ? generales.value?.coordinadores_generales ?? []
+        : [],
+      facultadesRecibidas: facultades.status === 'fulfilled'
+        ? facultades.value?.facultades ?? []
+        : [],
+      logsRecibidos: logs.status === 'fulfilled' ? logs.value?.logs ?? [] : [],
+      errores,
     };
   }
 
-  async function cargar() {
-    aplicarDatos(await consultarAdministracion());
+  function cargar() {
+    return consultarAdministracion().then(aplicarDatos);
   }
 
   useEffect(() => {
@@ -80,7 +89,6 @@ export default function Administracion() {
       vigente = false;
     };
   }, []);
-
   function cambiarCampo(campo, valor) {
     setFormulario((actual) => ({ ...actual, [campo]: valor }));
     setErrores((actual) => ({ ...actual, [campo]: '' }));

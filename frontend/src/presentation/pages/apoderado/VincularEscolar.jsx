@@ -11,6 +11,7 @@ export default function VincularEscolar() {
     useFormulario(FORMULARIO_INICIAL);
   const [erroresFormulario, setErroresFormulario] = useState({});
   const [mensajeEstado, setMensajeEstado] = useState('');
+  const [mensajeError, setMensajeError] = useState('');
   const [enviandoSolicitud, setEnviandoSolicitud] = useState(false);
   const actualizarEmailEscolar = actualizarCampo('email_escolar');
 
@@ -24,13 +25,14 @@ export default function VincularEscolar() {
 
     setErroresFormulario({});
     setMensajeEstado('');
+    setMensajeError('');
     setEnviandoSolicitud(true);
     try {
       await solicitarVinculacion(emailEscolar);
       restablecerFormulario();
       setMensajeEstado('Solicitud enviada. El escolar recibirá un enlace válido por 24 horas.');
     } catch (errorSolicitud) {
-      setMensajeEstado(errorSolicitud.message);
+      setMensajeError(errorSolicitud.message);
       setErroresFormulario(errorSolicitud.campos || {});
     } finally {
       setEnviandoSolicitud(false);
@@ -53,7 +55,8 @@ export default function VincularEscolar() {
           onChange={actualizarEmailEscolar}
           error={erroresFormulario.email_escolar}
         />
-        {mensajeEstado && <p role="alert">{mensajeEstado}</p>}
+        {mensajeEstado && <p role="status">{mensajeEstado}</p>}
+        {mensajeError && <p role="alert">{mensajeError}</p>}
         <button type="submit" disabled={enviandoSolicitud}>
           {enviandoSolicitud ? 'Enviando…' : 'Enviar solicitud'}
         </button>

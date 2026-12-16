@@ -4,5 +4,9 @@ import { conSesionExpirada } from './decoradores.js';
 
 const cerrarSesionLocal = () => almacenSesion.set({ usuario: null, cargando: false });
 
+export function crearApiAutenticada(cliente = crearClienteHttp()) {
+  return conSesionExpirada(cliente, cerrarSesionLocal);
+}
+
 // Cliente HTTP compartido por los adapters del flujo A.
-export const api = conSesionExpirada(crearClienteHttp(), cerrarSesionLocal);
+export const api = crearApiAutenticada();

@@ -75,6 +75,14 @@ func (c *Controlador) presentarExpediente(w http.ResponseWriter, r *http.Request
 	usuario := ctrlAcceso.UsuarioDe(r.Context())
 	r.Body = http.MaxBytesReader(w, r.Body, maximoSolicitud)
 	if err := r.ParseMultipartForm(1 << 20); err != nil {
+		var demasiadoGrande *http.MaxBytesError
+		if errors.As(err, &demasiadoGrande) {
+			vistaAcceso.EscribirError(w, vistaAcceso.RespuestaError{
+				Estado: http.StatusRequestEntityTooLarge, Codigo: "solicitud_demasiado_grande",
+				Mensaje: "La solicitud supera el tamaño permitido.",
+			})
+			return
+		}
 		c.responderError(w, modelo.ErrorValidacion{Campos: map[string]string{"documentos": "La solicitud es inválida o supera el tamaño permitido."}})
 		return
 	}
@@ -213,6 +221,13 @@ func decodificarJSON(w http.ResponseWriter, r *http.Request, destino any) bool {
 	decodificador := json.NewDecoder(r.Body)
 	decodificador.DisallowUnknownFields()
 	if err := decodificador.Decode(destino); err != nil {
+		vistaAcceso.EscribirError(w, vistaAcceso.RespuestaError{
+			Estado: http.StatusBadRequest, Codigo: "solicitud_invalida",
+			Mensaje: "El cuerpo de la solicitud no es válido.",
+		})
+		return false
+	}
+	if err := decodificador.Decode(&struct{}{}); !errors.Is(err, io.EOF) {
 		vistaAcceso.EscribirError(w, vistaAcceso.RespuestaError{
 			Estado: http.StatusBadRequest, Codigo: "solicitud_invalida",
 			Mensaje: "El cuerpo de la solicitud no es válido.",

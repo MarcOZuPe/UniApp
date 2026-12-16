@@ -1,8 +1,16 @@
 import { api } from './apiAcceso.js';
 
+function conPaginacion(ruta, { pagina, limite } = {}) {
+  const parametros = [];
+  if (pagina !== undefined && pagina !== null) parametros.push(`pagina=${encodeURIComponent(pagina)}`);
+  if (limite !== undefined && limite !== null) parametros.push(`limite=${encodeURIComponent(limite)}`);
+  return parametros.length ? `${ruta}?${parametros.join('&')}` : ruta;
+}
+
 export const listarTutoriasIncidentes = () => api.get('/api/incidentes/tutorias');
 
-export const listarIncidentes = () => api.get('/api/incidentes');
+export const listarIncidentes = ({ pagina, limite } = {}) =>
+  api.get(conPaginacion('/api/incidentes', { pagina, limite }));
 
 export const crearIncidente = (formulario) => api.postFormulario('/api/incidentes', formulario);
 

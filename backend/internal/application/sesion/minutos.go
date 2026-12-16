@@ -47,14 +47,10 @@ func (s ServicioMinutos) Proponer(ctx context.Context, sesionID, tutorID string,
 	return registro, nil
 }
 
-// Consultar devuelve el registro de una sesion, anulandolo antes si la
-// reserva fue cancelada para que nunca se muestre un valor que no suma.
+// Consultar devuelve el registro de una sesion tal como debe leerse ahora,
+// sin escribir nada aunque la reserva este cancelada.
 func (s ServicioMinutos) Consultar(ctx context.Context, sesionID string, ahora time.Time) (*RegistroMinutos, error) {
-	registro, err := s.Minutos.MinutosPorSesion(ctx, sesionID)
-	if err != nil {
-		return nil, err
-	}
-	return s.sincronizar(ctx, registro, ahora)
+	return s.Vista(ctx, sesionID, ahora)
 }
 
 // Vista devuelve el registro tal como debe leerse ahora, sin escribir nada:
@@ -176,11 +172,27 @@ func (s ServicioMinutos) Total(ctx context.Context, tutorID string, ahora time.T
 	if err != nil {
 		return TotalMinutos{}, err
 	}
-	total := TotalMinutos{TutorID: tutorID, Registros: make([]*RegistroMinutos, 0, len(registros))}
+	reservaIDs := make([]string, 0, len(registros))
 	for _, registro := range registros {
-		actual, err := s.sincronizar(ctx, registro, ahora)
+		if registro.Estado() != dominio.MinutosAnulados {
+			reservaIDs = append(reservaIDs, registro.ReservaID())
+		}
+	}
+	canceladas := map[string]bool{}
+	if len(reservaIDs) > 0 {
+		canceladas, err = s.Reservas.Canceladas(ctx, reservaIDs)
 		if err != nil {
 			return TotalMinutos{}, err
+		}
+	}
+	total := TotalMinutos{TutorID: tutorID, Registros: make([]*RegistroMinutos, 0, len(registros))}
+	for _, registro := range registros {
+		actual := registro
+		if registro.Estado() != dominio.MinutosAnulados && canceladas[registro.ReservaID()] {
+			actual = registro.Clonar()
+			if err := actual.Anular(ahora); err != nil {
+				return TotalMinutos{}, err
+			}
 		}
 		total.Verificados += actual.MinutosComputables()
 		total.Registros = append(total.Registros, actual)

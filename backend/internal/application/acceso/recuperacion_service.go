@@ -43,7 +43,10 @@ func (servicio *RecuperacionService) RestablecerClave(ctx context.Context, solic
 	}
 	usuario, err := servicio.RepositorioUsuarios.UsuarioPorID(ctx, idUsuario)
 	if err != nil {
-		return ErrTokenInvalido
+		if errors.Is(err, ErrNoEncontrado) {
+			return ErrTokenInvalido
+		}
+		return err
 	}
 	if err := servicio.validarNuevaClave(usuario, solicitud.NuevaClave); err != nil {
 		return err
@@ -92,14 +95,16 @@ func (servicio *RecuperacionService) validarNuevaClave(usuario *Usuario, clave s
 }
 
 func (servicio *RecuperacionService) consumirYAplicar(ctx context.Context, solicitud solicitudAplicarClave) error {
-	if _, err := servicio.RepositorioTokens.ConsumirTokenRecuperacion(ctx, solicitud.tokenHash, servicio.Ahora()); err != nil {
-		return err
-	}
 	nuevoHash, err := servicio.Hasher.Hash(solicitud.clave)
 	if err != nil {
 		return err
 	}
 	if err := servicio.RepositorioUsuarios.ActualizarClave(ctx, solicitud.usuario.ID, nuevoHash); err != nil {
+		return err
+	}
+	// El token se consume solo despues de aplicar la clave: si la actualizacion
+	// falla, el usuario puede reintentar con el mismo enlace.
+	if _, err := servicio.RepositorioTokens.ConsumirTokenRecuperacion(ctx, solicitud.tokenHash, servicio.Ahora()); err != nil {
 		return err
 	}
 	// La huella de la clave forma parte del token firmado: al cambiar la clave
