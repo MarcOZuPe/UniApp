@@ -218,7 +218,7 @@ func (c *ControladorMinutos) responder(w http.ResponseWriter, estado int, regist
 func exigirUsuario(w http.ResponseWriter, r *http.Request) (*modeloAcceso.Usuario, bool) {
 	usuario := ctrlAcceso.UsuarioDe(r.Context())
 	if usuario == nil {
-		responderError(w, detalleErrorHTTP{estado: http.StatusUnauthorized, codigo: "no_autenticado", mensaje: "Debes iniciar sesion."})
+		responderError(w, detalleErrorHTTP{estado: http.StatusUnauthorized, codigo: "no_autenticado", mensaje: mensajeDebeIniciarSesion})
 		return nil, false
 	}
 	return usuario, true

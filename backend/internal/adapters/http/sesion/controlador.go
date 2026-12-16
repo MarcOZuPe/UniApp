@@ -5,7 +5,6 @@ import (
 	"net/http"
 	"time"
 
-	ctrlAcceso "uniapp/internal/adapters/http/acceso"
 	vista "uniapp/internal/adapters/presentation/acceso"
 	modelo "uniapp/internal/application/sesion"
 )
@@ -63,11 +62,8 @@ func Rutas(
 }
 
 func (controlador *Controlador) consultar(response http.ResponseWriter, request *http.Request) {
-	usuario := ctrlAcceso.UsuarioDe(request.Context())
-	if usuario == nil {
-		responderError(response, detalleErrorHTTP{
-			estado: http.StatusUnauthorized, codigo: "no_autenticado", mensaje: mensajeDebeIniciarSesion,
-		})
+	usuario, ok := exigirUsuario(response, request)
+	if !ok {
 		return
 	}
 
@@ -77,24 +73,46 @@ func (controlador *Controlador) consultar(response http.ResponseWriter, request 
 		return
 	}
 
-	if usuario.ID != sesion.TutorID() && usuario.ID != sesion.EscolarID() {
-		responderError(response, detalleErrorHTTP{
-			estado: http.StatusForbidden, codigo: "no_autorizado", mensaje: "No participas en esta sesion.",
-		})
+	if !exigirParticipante(response, usuario.ID, sesion) {
 		return
 	}
 
+	vista.EscribirJSON(response, http.StatusOK, presentarSesion(sesion))
+}
+
+// exigirParticipante corta la peticion si el usuario no es tutor ni escolar
+// de la sesion.
+func exigirParticipante(response http.ResponseWriter, usuarioID string, sesion *modelo.Sesion) bool {
+	if usuarioID == sesion.TutorID() || usuarioID == sesion.EscolarID() {
+		return true
+	}
+	responderError(response, detalleErrorHTTP{
+		estado: http.StatusForbidden, codigo: "no_autorizado", mensaje: "No participas en esta sesion.",
+	})
+	return false
+}
+
+// rechazarCuerpo responde 400 si la accion, que no recibe datos, trae cuerpo.
+func rechazarCuerpo(response http.ResponseWriter, request *http.Request) bool {
+	if request.Body == nil || request.Body == http.NoBody {
+		return false
+	}
+	responderError(response, detalleErrorHTTP{
+		estado: http.StatusBadRequest, codigo: "solicitud_invalida", mensaje: "No se admite un cuerpo.",
+	})
+	return true
+}
+
+func presentarSesion(sesion *modelo.Sesion) map[string]any {
 	asistencias := make([]map[string]any, 0, len(sesion.Asistencias()))
 	for _, asistencia := range sesion.Asistencias() {
 		asistencias = append(asistencias, presentarAsistencia(asistencia))
 	}
-
 	ausencias := make([]map[string]any, 0, len(sesion.Ausencias()))
 	for _, ausencia := range sesion.Ausencias() {
 		ausencias = append(ausencias, presentarAusencia(ausencia))
 	}
-
-	vista.EscribirJSON(response, http.StatusOK, map[string]any{
+	return map[string]any{
 		"id":          sesion.ID(),
 		"reserva_id":  sesion.ReservaID(),
 		"tutor_id":    sesion.TutorID(),
@@ -105,22 +123,16 @@ func (controlador *Controlador) consultar(response http.ResponseWriter, request 
 		"resultado":   presentarResultado(sesion.Resultado()),
 		"plazos":      presentarPlazos(sesion),
 		"asistencias": asistencias,
-	})
+	}
 }
 
 func (controlador *Controlador) declarar(response http.ResponseWriter, request *http.Request) {
-	usuario := ctrlAcceso.UsuarioDe(request.Context())
-	if usuario == nil {
-		responderError(response, detalleErrorHTTP{
-			estado: http.StatusUnauthorized, codigo: "no_autenticado", mensaje: mensajeDebeIniciarSesion,
-		})
+	usuario, ok := exigirUsuario(response, request)
+	if !ok {
 		return
 	}
 
-	if request.Body != nil && request.Body != http.NoBody {
-		responderError(response, detalleErrorHTTP{
-			estado: http.StatusBadRequest, codigo: "solicitud_invalida", mensaje: "No se admite un cuerpo.",
-		})
+	if rechazarCuerpo(response, request) {
 		return
 	}
 
@@ -139,11 +151,8 @@ func (controlador *Controlador) declarar(response http.ResponseWriter, request *
 }
 
 func (controlador *Controlador) consultarPorReserva(response http.ResponseWriter, request *http.Request) {
-	usuario := ctrlAcceso.UsuarioDe(request.Context())
-	if usuario == nil {
-		responderError(response, detalleErrorHTTP{
-			estado: http.StatusUnauthorized, codigo: "no_autenticado", mensaje: mensajeDebeIniciarSesion,
-		})
+	usuario, ok := exigirUsuario(response, request)
+	if !ok {
 		return
 	}
 
@@ -153,10 +162,7 @@ func (controlador *Controlador) consultarPorReserva(response http.ResponseWriter
 		return
 	}
 
-	if usuario.ID != sesion.TutorID() && usuario.ID != sesion.EscolarID() {
-		responderError(response, detalleErrorHTTP{
-			estado: http.StatusForbidden, codigo: "no_autorizado", mensaje: "No participas en esta sesion.",
-		})
+	if !exigirParticipante(response, usuario.ID, sesion) {
 		return
 	}
 
@@ -206,47 +212,31 @@ func responderError(response http.ResponseWriter, detalle detalleErrorHTTP) {
 	})
 }
 
+// erroresRepositorio traduce cada error del dominio a su respuesta HTTP.
+var erroresRepositorio = []struct {
+	err    error
+	estado int
+	codigo string
+}{
+	{modelo.ErrSesionNoEncontrada, http.StatusNotFound, "sesion_no_encontrada"},
+	{modelo.ErrNoAutorizado, http.StatusForbidden, "no_autorizado"},
+	{modelo.ErrResultadoDuplicado, http.StatusConflict, "resultado_duplicado"},
+	{modelo.ErrResultadoInvalido, http.StatusUnprocessableEntity, "resultado_invalido"},
+	{modelo.ErrAusenciaDuplicada, http.StatusConflict, "ausencia_duplicada"},
+	{modelo.ErrDeclaracionContradictoria, http.StatusConflict, "declaracion_contradictoria"},
+	{modelo.ErrAsistenciaDuplicada, http.StatusConflict, "asistencia_duplicada"},
+	{modelo.ErrFueraDePlazo, http.StatusUnprocessableEntity, "fuera_de_plazo"},
+	{modelo.ErrSesionInvalida, http.StatusUnprocessableEntity, "sesion_invalida"},
+}
+
 func responderErrorRepositorio(response http.ResponseWriter, err error) {
-	switch {
-	case errors.Is(err, modelo.ErrSesionNoEncontrada):
-		responderError(response, detalleErrorHTTP{
-			estado: http.StatusNotFound, codigo: "sesion_no_encontrada", mensaje: err.Error(),
-		})
-	case errors.Is(err, modelo.ErrNoAutorizado):
-		responderError(response, detalleErrorHTTP{
-			estado: http.StatusForbidden, codigo: "no_autorizado", mensaje: err.Error(),
-		})
-	case errors.Is(err, modelo.ErrResultadoDuplicado):
-		responderError(response, detalleErrorHTTP{
-			estado: http.StatusConflict, codigo: "resultado_duplicado", mensaje: err.Error(),
-		})
-	case errors.Is(err, modelo.ErrResultadoInvalido):
-		responderError(response, detalleErrorHTTP{
-			estado: http.StatusUnprocessableEntity, codigo: "resultado_invalido", mensaje: err.Error(),
-		})
-	case errors.Is(err, modelo.ErrAusenciaDuplicada):
-		responderError(response, detalleErrorHTTP{
-			estado: http.StatusConflict, codigo: "ausencia_duplicada", mensaje: err.Error(),
-		})
-	case errors.Is(err, modelo.ErrDeclaracionContradictoria):
-		responderError(response, detalleErrorHTTP{
-			estado: http.StatusConflict, codigo: "declaracion_contradictoria", mensaje: err.Error(),
-		})
-	case errors.Is(err, modelo.ErrAsistenciaDuplicada):
-		responderError(response, detalleErrorHTTP{
-			estado: http.StatusConflict, codigo: "asistencia_duplicada", mensaje: err.Error(),
-		})
-	case errors.Is(err, modelo.ErrFueraDePlazo):
-		responderError(response, detalleErrorHTTP{
-			estado: http.StatusUnprocessableEntity, codigo: "fuera_de_plazo", mensaje: err.Error(),
-		})
-	case errors.Is(err, modelo.ErrSesionInvalida):
-		responderError(response, detalleErrorHTTP{
-			estado: http.StatusUnprocessableEntity, codigo: "sesion_invalida", mensaje: err.Error(),
-		})
-	default:
-		responderError(response, detalleErrorHTTP{
-			estado: http.StatusInternalServerError, codigo: "error_interno", mensaje: "Ocurrio un error inesperado.",
-		})
+	for _, fila := range erroresRepositorio {
+		if errors.Is(err, fila.err) {
+			responderError(response, detalleErrorHTTP{estado: fila.estado, codigo: fila.codigo, mensaje: err.Error()})
+			return
+		}
 	}
+	responderError(response, detalleErrorHTTP{
+		estado: http.StatusInternalServerError, codigo: "error_interno", mensaje: "Ocurrio un error inesperado.",
+	})
 }

@@ -3,7 +3,6 @@ package sesion
 import (
 	"net/http"
 
-	acceso "uniapp/internal/adapters/http/acceso"
 	comun "uniapp/internal/adapters/presentation/acceso"
 	vista "uniapp/internal/adapters/presentation/sesion"
 	modeloAcceso "uniapp/internal/application/acceso"
@@ -25,11 +24,8 @@ func RutasNotificaciones(bandeja modelo.Bandeja, autenticar func(http.Handler) h
 }
 
 func (controlador *ControladorNotificaciones) listar(response http.ResponseWriter, request *http.Request) {
-	usuario := acceso.UsuarioDe(request.Context())
-	if usuario == nil {
-		responderError(response, detalleErrorHTTP{
-			estado: http.StatusUnauthorized, codigo: "no_autenticado", mensaje: "Debes iniciar sesión.",
-		})
+	usuario, ok := exigirUsuario(response, request)
+	if !ok {
 		return
 	}
 	if usuario.Rol != modeloAcceso.RolTutor && usuario.Rol != modeloAcceso.RolEscolar {
