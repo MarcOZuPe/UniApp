@@ -220,47 +220,59 @@ func ConstruirReporte(
 		GeneradoEn:  ahora.UTC(),
 		Aviso:       AvisoSinValidezOficial,
 		Filas:       []FilaReporte{},
-		Totales:     []TotalTutorReporte{},
 	}
-	totales := map[string]*TotalTutorReporte{}
 	for _, entrada := range entradas {
-		s := entrada.Sesion
-		if !filtro.Incluye(s) {
+		if !filtro.Incluye(entrada.Sesion) {
 			continue
 		}
-		if entrada.Minutos != nil && entrada.Minutos.SesionID() != s.ID() {
+		if entrada.Minutos != nil && entrada.Minutos.SesionID() != entrada.Sesion.ID() {
 			return nil, ErrReporteInvalido
 		}
-		fila := construirFila(s, entrada.Minutos, nombres[s.TutorID()], seudonimos)
-		reporte.Filas = append(reporte.Filas, fila)
-
-		total, existe := totales[fila.TutorID]
-		if !existe {
-			total = &TotalTutorReporte{TutorID: fila.TutorID, TutorNombre: fila.TutorNombre, PorEstado: map[EstadoMinutos]int{}}
-			totales[fila.TutorID] = total
-		}
-		total.Sesiones++
-		total.MinutosVerificados += fila.MinutosComputables
-		total.PorEstado[fila.EstadoMinutos]++
+		s := entrada.Sesion
+		reporte.Filas = append(reporte.Filas, construirFila(s, entrada.Minutos, nombres[s.TutorID()], seudonimos))
 	}
-	sort.SliceStable(reporte.Filas, func(i, j int) bool {
-		a, b := reporte.Filas[i], reporte.Filas[j]
+	ordenarFilas(reporte.Filas)
+	reporte.Totales = totalizarPorTutor(reporte.Filas)
+	return reporte, nil
+}
+
+// ordenarFilas deja las sesiones por inicio y, a igual inicio, por ID.
+func ordenarFilas(filas []FilaReporte) {
+	sort.SliceStable(filas, func(i, j int) bool {
+		a, b := filas[i], filas[j]
 		if !a.Inicio.Equal(b.Inicio) {
 			return a.Inicio.Before(b.Inicio)
 		}
 		return a.SesionID < b.SesionID
 	})
-	for _, total := range totales {
-		reporte.Totales = append(reporte.Totales, *total)
+}
+
+// totalizarPorTutor suma sesiones y minutos verificados de cada tutor, ordenado
+// por nombre y luego por ID.
+func totalizarPorTutor(filas []FilaReporte) []TotalTutorReporte {
+	porTutor := map[string]*TotalTutorReporte{}
+	for _, fila := range filas {
+		total, existe := porTutor[fila.TutorID]
+		if !existe {
+			total = &TotalTutorReporte{TutorID: fila.TutorID, TutorNombre: fila.TutorNombre, PorEstado: map[EstadoMinutos]int{}}
+			porTutor[fila.TutorID] = total
+		}
+		total.Sesiones++
+		total.MinutosVerificados += fila.MinutosComputables
+		total.PorEstado[fila.EstadoMinutos]++
 	}
-	sort.Slice(reporte.Totales, func(i, j int) bool {
-		a, b := reporte.Totales[i], reporte.Totales[j]
+	totales := make([]TotalTutorReporte, 0, len(porTutor))
+	for _, total := range porTutor {
+		totales = append(totales, *total)
+	}
+	sort.Slice(totales, func(i, j int) bool {
+		a, b := totales[i], totales[j]
 		if a.TutorNombre != b.TutorNombre {
 			return a.TutorNombre < b.TutorNombre
 		}
 		return a.TutorID < b.TutorID
 	})
-	return reporte, nil
+	return totales
 }
 
 func construirFila(s *Sesion, minutos *RegistroMinutos, nombre string, seudonimos Seudonimizador) FilaReporte {
@@ -284,17 +296,24 @@ func construirFila(s *Sesion, minutos *RegistroMinutos, nombre string, seudonimo
 	fila.EstadoMinutos = minutos.Estado()
 	fila.MinutosPropuestos = minutos.MinutosPropuestos()
 	fila.MinutosComputables = minutos.MinutosComputables()
-	auditoria := minutos.Auditoria()
+	fila.Ajustes, fila.UltimaAccion = resumirAuditoria(minutos.Auditoria())
+	return fila
+}
+
+// resumirAuditoria cuenta los ajustes del coordinador y devuelve la ultima
+// accion registrada (nil si no hay ninguna).
+func resumirAuditoria(auditoria []EntradaAuditoria) (int, *AccionReporte) {
+	ajustes := 0
 	for _, entrada := range auditoria {
 		if entrada.Accion() == AccionAjustar || entrada.Accion() == AccionResolver {
-			fila.Ajustes++
+			ajustes++
 		}
 	}
-	if n := len(auditoria); n > 0 {
-		ultima := auditoria[n-1]
-		fila.UltimaAccion = &AccionReporte{Accion: ultima.Accion(), Actor: ultima.ActorID(), En: ultima.RegistradaEn().UTC()}
+	if len(auditoria) == 0 {
+		return ajustes, nil
 	}
-	return fila
+	ultima := auditoria[len(auditoria)-1]
+	return ajustes, &AccionReporte{Accion: ultima.Accion(), Actor: ultima.ActorID(), En: ultima.RegistradaEn().UTC()}
 }
 
 // RegistroReporte deja constancia de cada descarga (trazabilidad, RF-17).
