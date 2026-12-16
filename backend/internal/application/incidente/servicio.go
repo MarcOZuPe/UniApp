@@ -41,25 +41,8 @@ func (s *Servicio) Registrar(ctx context.Context, solicitante Solicitante, datos
 	if !solicitante.identificado() {
 		return nil, ErrNoAutorizado
 	}
-	switch solicitante.Rol {
-	case modeloAcceso.RolEscolar:
-		datos.EscolarID = solicitante.ID
-	case modeloAcceso.RolApoderado:
-		datos.EscolarID = strings.TrimSpace(datos.EscolarID)
-		if datos.EscolarID == "" {
-			return nil, ErrorValidacion{Campos: map[string]string{
-				"escolar_id": "Elige al escolar afectado.",
-			}}
-		}
-		vinculado, err := s.repositorio.EsApoderadoDe(ctx, solicitante.ID, datos.EscolarID)
-		if err != nil {
-			return nil, err
-		}
-		if !vinculado {
-			return nil, ErrEscolarNoVinculado
-		}
-	default:
-		return nil, ErrNoAutorizado
+	if err := s.asignarEscolar(ctx, solicitante, &datos); err != nil {
+		return nil, err
 	}
 	datos.ReportadoPor = solicitante.ID
 
@@ -74,10 +57,37 @@ func (s *Servicio) Registrar(ctx context.Context, solicitante Solicitante, datos
 	if err != nil {
 		return nil, err
 	}
+	return s.guardarIncidente(ctx, incidente, datos)
+}
+
+func (s *Servicio) asignarEscolar(ctx context.Context, solicitante Solicitante, datos *DatosIncidente) error {
+	switch solicitante.Rol {
+	case modeloAcceso.RolEscolar:
+		datos.EscolarID = solicitante.ID
+	case modeloAcceso.RolApoderado:
+		datos.EscolarID = strings.TrimSpace(datos.EscolarID)
+		if datos.EscolarID == "" {
+			return ErrorValidacion{Campos: map[string]string{
+				"escolar_id": "Elige al escolar afectado.",
+			}}
+		}
+		vinculado, err := s.repositorio.EsApoderadoDe(ctx, solicitante.ID, datos.EscolarID)
+		if err != nil {
+			return err
+		}
+		if !vinculado {
+			return ErrEscolarNoVinculado
+		}
+	default:
+		return ErrNoAutorizado
+	}
+	return nil
+}
+
+func (s *Servicio) guardarIncidente(ctx context.Context, incidente *Incidente, datos DatosIncidente) (*Incidente, error) {
 	if s.almacen == nil {
 		return nil, ErrAlmacen
 	}
-
 	guardadas := make([]string, 0, len(incidente.Evidencias))
 	for indice := range incidente.Evidencias {
 		clave, err := nuevaClaveAlmacen()
@@ -90,7 +100,6 @@ func (s *Servicio) Registrar(ctx context.Context, solicitante Solicitante, datos
 		guardadas = append(guardadas, clave)
 		incidente.Evidencias[indice].ClaveAlmacenamiento = clave
 	}
-
 	creado, err := s.repositorio.Crear(ctx, incidente)
 	if err != nil {
 		return nil, errors.Join(err, s.eliminarEvidencias(context.Background(), guardadas))

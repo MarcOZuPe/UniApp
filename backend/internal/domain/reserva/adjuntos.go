@@ -118,26 +118,41 @@ func HuellaAdjunto(contenido []byte) string {
 	return hex.EncodeToString(suma[:])
 }
 
+// DatosAdjunto agrupa los metadatos con los que se crea un adjunto.
+type DatosAdjunto struct {
+	Nombre              string
+	Tipo                string
+	TamanoBytes         int64
+	Huella              string
+	ClaveAlmacenamiento string
+	Estado              EstadoAdjunto
+	Motivo              string
+	Ahora               time.Time
+}
+
 // NuevoAdjunto arma el registro de metadatos de un archivo ya almacenado.
-func NuevoAdjunto(nombre, tipo string, tamano int64, huella, clave string, estado EstadoAdjunto, motivo string, ahora time.Time) (*Adjunto, error) {
-	if strings.TrimSpace(nombre) == "" || strings.TrimSpace(clave) == "" {
+func NuevoAdjunto(datos DatosAdjunto) (*Adjunto, error) {
+	nombre := strings.TrimSpace(datos.Nombre)
+	clave := strings.TrimSpace(datos.ClaveAlmacenamiento)
+	if nombre == "" || clave == "" {
 		return nil, ErrAdjuntoInvalido
 	}
-	if _, permitido := TiposAdjuntoPermitidos[tipo]; !permitido {
+	if _, permitido := TiposAdjuntoPermitidos[datos.Tipo]; !permitido {
 		return nil, ErrAdjuntoInvalido
 	}
+	estado := datos.Estado
 	if estado == "" {
 		estado = AdjuntoEnCuarentena
 	}
 	return &Adjunto{
-		Nombre:              strings.TrimSpace(nombre),
-		Tipo:                tipo,
-		TamanoBytes:         tamano,
+		Nombre:              nombre,
+		Tipo:                datos.Tipo,
+		TamanoBytes:         datos.TamanoBytes,
 		Estado:              estado,
-		Motivo:              motivo,
-		Huella:              huella,
+		Motivo:              datos.Motivo,
+		Huella:              datos.Huella,
 		ClaveAlmacenamiento: clave,
-		CreadoEn:            ahora.UTC(),
+		CreadoEn:            datos.Ahora.UTC(),
 	}, nil
 }
 

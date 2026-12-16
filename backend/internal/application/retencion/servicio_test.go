@@ -12,14 +12,17 @@ import (
 const tipoPrueba = dominio.EvidenciasIncidente
 
 type repositorioFalso struct {
-	politicas   map[dominio.Tipo]dominio.Politica
-	excepciones []dominio.Excepcion
-	excluidos   []string
-	corte       time.Time
-	claves      []string
-	eliminados  int64
-	eventos     []dominio.EventoAuditoria
-	sinPolitica bool
+	politicas      map[dominio.Tipo]dominio.Politica
+	excepciones    []dominio.Excepcion
+	excluidos      []string
+	corte          time.Time
+	claves         []string
+	eliminados     int64
+	eventos        []dominio.EventoAuditoria
+	sinPolitica    bool
+	errExcepciones error
+	errEjecutar    error
+	errAuditoria   error
 }
 
 func (r *repositorioFalso) ListarPoliticas(context.Context) ([]dominio.Politica, error) {
@@ -50,6 +53,9 @@ func (r *repositorioFalso) GuardarPolitica(_ context.Context, politica dominio.P
 }
 
 func (r *repositorioFalso) ListarExcepciones(_ context.Context, tipo dominio.Tipo) ([]dominio.Excepcion, error) {
+	if r.errExcepciones != nil {
+		return nil, r.errExcepciones
+	}
 	resultado := make([]dominio.Excepcion, 0)
 	for _, excepcion := range r.excepciones {
 		if tipo == "" || excepcion.Tipo == tipo {
@@ -77,12 +83,18 @@ func (r *repositorioFalso) RevocarExcepcion(_ context.Context, id int64, actorID
 }
 
 func (r *repositorioFalso) Ejecutar(_ context.Context, tipo dominio.Tipo, corte time.Time, excluir []string) (dominio.Resultado, error) {
+	if r.errEjecutar != nil {
+		return dominio.Resultado{}, r.errEjecutar
+	}
 	r.corte = corte
 	r.excluidos = append([]string(nil), excluir...)
 	return dominio.Resultado{Tipo: tipo, Eliminados: r.eliminados, Claves: r.claves}, nil
 }
 
 func (r *repositorioFalso) Registrar(_ context.Context, evento dominio.EventoAuditoria) error {
+	if r.errAuditoria != nil {
+		return r.errAuditoria
+	}
 	r.eventos = append(r.eventos, evento)
 	return nil
 }
@@ -191,5 +203,63 @@ func TestEjecutarSinPoliticaAprobadaFalla(t *testing.T) {
 	servicio := nuevoServicioPrueba(repositorio, ahora, &almacenFalso{})
 	if _, err := servicio.Ejecutar(context.Background(), Actor{ID: "admin-1", Rol: "administrador"}, tipoPrueba); !errors.Is(err, dominio.ErrPoliticaNoExiste) {
 		t.Fatalf("una ejecución sin política debe fallar: %v", err)
+	}
+}
+
+func TestEjecutarErroresDePoliticaExcepcionesYAuditoria(t *testing.T) {
+	ahora := time.Date(2026, 12, 12, 10, 0, 0, 0, time.UTC)
+	actor := Actor{ID: "admin-1", Rol: "administrador"}
+	casos := []struct {
+		nombre string
+		repo   *repositorioFalso
+		espera error
+	}{
+		{
+			nombre: "plazo invalido",
+			repo: &repositorioFalso{politicas: map[dominio.Tipo]dominio.Politica{
+				tipoPrueba: {Tipo: tipoPrueba, PlazoDias: 0},
+			}},
+			espera: dominio.ErrPlazoInvalido,
+		},
+		{
+			nombre: "error de excepciones",
+			repo: &repositorioFalso{
+				politicas: map[dominio.Tipo]dominio.Politica{
+					tipoPrueba: {Tipo: tipoPrueba, PlazoDias: 30},
+				},
+				errExcepciones: errors.New("excepciones caidas"),
+			},
+			espera: nil,
+		},
+		{
+			nombre: "error de ejecucion",
+			repo: &repositorioFalso{
+				politicas: map[dominio.Tipo]dominio.Politica{
+					tipoPrueba: {Tipo: tipoPrueba, PlazoDias: 30},
+				},
+				errEjecutar: errors.New("borrado caido"),
+			},
+			espera: nil,
+		},
+		{
+			nombre: "error de auditoria",
+			repo: &repositorioFalso{
+				politicas: map[dominio.Tipo]dominio.Politica{
+					tipoPrueba: {Tipo: tipoPrueba, PlazoDias: 30},
+				},
+				errAuditoria: errors.New("auditoria caida"),
+			},
+			espera: nil,
+		},
+	}
+	for _, caso := range casos {
+		servicio := nuevoServicioPrueba(caso.repo, ahora, &almacenFalso{})
+		_, err := servicio.Ejecutar(context.Background(), actor, tipoPrueba)
+		if err == nil {
+			t.Fatalf("%s: debe fallar", caso.nombre)
+		}
+		if caso.espera != nil && !errors.Is(err, caso.espera) {
+			t.Fatalf("%s: esperaba %v, se obtuvo %v", caso.nombre, caso.espera, err)
+		}
 	}
 }

@@ -8,6 +8,17 @@ import {
 const MAXIMO_ARCHIVO = 10 * 1024 * 1024;
 const MAXIMO_DOCUMENTOS = 5;
 
+function textoIntroduccion(sinExpediente, vencido) {
+  if (sinExpediente) return 'Completa tu expediente y adjunta documentos PDF. Tu perfil no se publicará hasta que coordinación lo apruebe.';
+  if (vencido) return 'Tu aprobación venció. Actualiza los datos y documentos si es necesario y vuelve a presentarlos.';
+  return 'Puedes volver a presentar el expediente con los cambios indicados por coordinación.';
+}
+
+function etiquetaEnvio(enviando, puedeReenviar) {
+  if (enviando) return 'Enviando…';
+  return puedeReenviar ? 'Volver a presentar' : 'Enviar a revisión';
+}
+
 function estaVencido(expediente) {
   if (expediente?.estado !== 'aprobado' || !expediente.vence_en) return false;
   const vencimiento = new Date(expediente.vence_en);
@@ -59,7 +70,8 @@ export default function ExpedienteTutor() {
   function limpiarErrorDocumentos() {
     setCamposError((actuales) => {
       if (!actuales.documentos) return actuales;
-      const { documentos: _, ...resto } = actuales;
+      const resto = { ...actuales };
+      delete resto.documentos;
       return resto;
     });
   }
@@ -168,11 +180,7 @@ export default function ExpedienteTutor() {
       {mostrarFormulario && (
         <>
           <p>
-            {sinExpediente
-              ? 'Completa tu expediente y adjunta documentos PDF. Tu perfil no se publicará hasta que coordinación lo apruebe.'
-              : vencido
-                ? 'Tu aprobación venció. Actualiza los datos y documentos si es necesario y vuelve a presentarlos.'
-                : 'Puedes volver a presentar el expediente con los cambios indicados por coordinación.'}
+            {textoIntroduccion(sinExpediente, vencido)}
           </p>
           <form onSubmit={enviar} encType="multipart/form-data">
             <label className="campo">
@@ -235,7 +243,7 @@ export default function ExpedienteTutor() {
               {documentos.length > 0 && (
                 <ul className="lista-documentos">
                   {documentos.map((archivo, indice) => (
-                    <li key={`${archivo.name}-${archivo.size}-${indice}`}>
+                    <li key={`${archivo.name}-${archivo.size}-${archivo.lastModified ?? ''}`}>
                       <span>
                         {archivo.name} <small>({formatearTamano(archivo.size)})</small>
                       </span>
@@ -256,7 +264,7 @@ export default function ExpedienteTutor() {
             </div>
 
             <button type="submit" disabled={enviando}>
-              {enviando ? 'Enviando…' : puedeReenviar ? 'Volver a presentar' : 'Enviar a revisión'}
+              {etiquetaEnvio(enviando, puedeReenviar)}
             </button>
           </form>
         </>

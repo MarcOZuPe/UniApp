@@ -55,15 +55,19 @@ export default function RevisarTutores() {
   }
 
   return (
-    <main className="pagina-tutor">
-      <h1>Revisión de expedientes de tutores</h1>
+    <main className="pagina-tutor" aria-labelledby="titulo-revision-tutores" aria-busy={cargando}>
+      <h1 id="titulo-revision-tutores">Revisión de expedientes de tutores</h1>
       <p><Link to="/coordinacion/tutores/aprobados">Ver expedientes aprobados</Link></p>
       {error && <p className="error" role="alert">{error}</p>}
       {cargando && <p role="status">Cargando expedientes…</p>}
       {!cargando && expedientes.length === 0 && <p>No hay expedientes pendientes de revisión.</p>}
       {expedientes.map((expediente) => (
-        <article className="expediente" key={expediente.tutor_id}>
-          <h2>Expediente {expediente.tutor_id}</h2>
+        <article
+          className="expediente"
+          key={expediente.tutor_id}
+          aria-labelledby={`expediente-${expediente.tutor_id}`}
+        >
+          <h2 id={`expediente-${expediente.tutor_id}`}>Expediente {expediente.tutor_id}</h2>
           <p><strong>Presentación:</strong> {expediente.presentacion}</p>
           <p><strong>Cursos:</strong> {expediente.cursos}</p>
           <p><strong>Experiencia/formación:</strong> {expediente.experiencia}</p>
@@ -75,15 +79,20 @@ export default function RevisarTutores() {
               </li>
             ))}
           </ul>
-          <label className="campo">
+          <label className="campo" htmlFor={`aprobado-${expediente.tutor_id}`}>
             Aprobado hasta
             <input
+              id={`aprobado-${expediente.tutor_id}`}
               type="date"
               value={fechas[expediente.tutor_id] || ''}
               onChange={(evento) => setFechas({ ...fechas, [expediente.tutor_id]: evento.target.value })}
               min={fechaHoyLocal()}
+              aria-invalid={Boolean(validacion.vence_en)}
+              aria-describedby={validacion.vence_en ? `error-vence-${expediente.tutor_id}` : undefined}
             />
-            {validacion.vence_en && <small className="error">{validacion.vence_en}</small>}
+            {validacion.vence_en && (
+              <small className="error" id={`error-vence-${expediente.tutor_id}`}>{validacion.vence_en}</small>
+            )}
           </label>
           <button
             type="button"
@@ -92,14 +101,19 @@ export default function RevisarTutores() {
           >
             Aprobar
           </button>
-          <label className="campo">
+          <label className="campo" htmlFor={`motivo-${expediente.tutor_id}`}>
             Motivo del rechazo
             <textarea
+              id={`motivo-${expediente.tutor_id}`}
               value={motivos[expediente.tutor_id] || ''}
               onChange={(evento) => setMotivos({ ...motivos, [expediente.tutor_id]: evento.target.value })}
               rows={2}
+              aria-invalid={Boolean(validacion.motivo_rechazo)}
+              aria-describedby={validacion.motivo_rechazo ? `error-motivo-${expediente.tutor_id}` : undefined}
             />
-            {validacion.motivo_rechazo && <small className="error">{validacion.motivo_rechazo}</small>}
+            {validacion.motivo_rechazo && (
+              <small className="error" id={`error-motivo-${expediente.tutor_id}`}>{validacion.motivo_rechazo}</small>
+            )}
           </label>
           <button
             type="button"

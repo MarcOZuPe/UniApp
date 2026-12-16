@@ -30,20 +30,21 @@ export function validarReserva(datos) {
     errores.grado = 'Indica tu grado (por ejemplo, 5to de secundaria)';
   }
 
-  const adjuntos = datos.adjuntos ?? [];
-  if (adjuntos.length > MAX_ADJUNTOS) {
-    errores.adjuntos = 'Puedes adjuntar como máximo 5 archivos';
-  } else {
-    const problema = adjuntos.map(validarAdjunto).find(Boolean);
-    if (problema) errores.adjuntos = problema;
-  }
+  const errorAdjuntos = validarAdjuntos(datos.adjuntos ?? []);
+  if (errorAdjuntos) errores.adjuntos = errorAdjuntos;
   return errores;
+}
+
+function validarAdjuntos(adjuntos) {
+  if (adjuntos.length > MAX_ADJUNTOS) return 'Puedes adjuntar como máximo 5 archivos';
+  return adjuntos.map(validarAdjunto).find(Boolean) ?? '';
 }
 
 export function validarAdjunto(adjunto) {
   if (!(adjunto?.nombre ?? '').trim()) return 'Cada adjunto necesita un nombre';
-  if (!(adjunto?.tamano_bytes > 0)) return 'El adjunto está vacío';
-  if (adjunto.tamano_bytes > ADJUNTO_MAX_BYTES) return 'Cada adjunto debe pesar como máximo 10 MB';
+  const tamano = Number(adjunto?.tamano_bytes);
+  if (!Number.isFinite(tamano) || tamano <= 0) return 'El adjunto está vacío';
+  if (tamano > ADJUNTO_MAX_BYTES) return 'Cada adjunto debe pesar como máximo 10 MB';
   return '';
 }
 

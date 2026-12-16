@@ -106,43 +106,11 @@ func (r *RepositorioMemoria) ReservarTransaccional(_ context.Context, reserva *R
 	r.mu.Lock()
 	defer r.mu.Unlock()
 
-	if reserva.ClaveIdempotencia != "" {
-		if id, existe := r.idempotencia[claveIdempotencia(reserva.EscolarID, reserva.ClaveIdempotencia)]; existe {
-			guardada := r.reservas[id]
-			copia := *guardada
-			copia.Adjuntos = r.copiarAdjuntosDe(guardada.ID)
-			return &copia, false, nil
-		}
+	if existente := r.reservaIdempotente(reserva); existente != nil {
+		return existente, false, nil
 	}
-	if _, tomado := r.slots[reserva.SlotID]; tomado {
-		return nil, false, ErrSlotOcupado
-	}
-	futuras := 0
-	for _, guardada := range r.reservas {
-		if guardada.EscolarID != reserva.EscolarID || guardada.Estado != EstadoConfirmada {
-			continue
-		}
-		if guardada.Inicio.After(reserva.CreadaEn) {
-			futuras++
-		}
-		if guardada.Inicio.Before(reserva.Fin) && reserva.Inicio.Before(guardada.Fin) {
-			return nil, false, ErrSolapamiento
-		}
-	}
-	if futuras >= limites.MaxFuturas {
-		return nil, false, ErrCuotaEscolar
-	}
-	inicioSemana, finSemana := SemanaLima(reserva.Inicio)
-	delCurso := 0
-	for _, guardada := range r.reservas {
-		if guardada.EscolarID == reserva.EscolarID && guardada.Curso == reserva.Curso &&
-			guardada.Estado == EstadoConfirmada &&
-			!guardada.Inicio.Before(inicioSemana) && guardada.Inicio.Before(finSemana) {
-			delCurso++
-		}
-	}
-	if delCurso >= limites.MaxPorCursoSemana {
-		return nil, false, ErrCuotaCursoSemana
+	if err := r.validarDisponibilidad(reserva, limites); err != nil {
+		return nil, false, err
 	}
 
 	r.secuencia++
@@ -156,6 +124,58 @@ func (r *RepositorioMemoria) ReservarTransaccional(_ context.Context, reserva *R
 	}
 	copia := guardada
 	return &copia, true, nil
+}
+
+func (r *RepositorioMemoria) reservaIdempotente(reserva *Reserva) *Reserva {
+	if reserva.ClaveIdempotencia == "" {
+		return nil
+	}
+	id, existe := r.idempotencia[claveIdempotencia(reserva.EscolarID, reserva.ClaveIdempotencia)]
+	if !existe {
+		return nil
+	}
+	guardada := r.reservas[id]
+	copia := *guardada
+	copia.Adjuntos = r.copiarAdjuntosDe(guardada.ID)
+	return &copia
+}
+
+func (r *RepositorioMemoria) validarDisponibilidad(reserva *Reserva, limites Limites) error {
+	if _, tomado := r.slots[reserva.SlotID]; tomado {
+		return ErrSlotOcupado
+	}
+	futuras := 0
+	for _, guardada := range r.reservas {
+		if guardada.EscolarID != reserva.EscolarID || guardada.Estado != EstadoConfirmada {
+			continue
+		}
+		if guardada.Inicio.After(reserva.CreadaEn) {
+			futuras++
+		}
+		if guardada.Inicio.Before(reserva.Fin) && reserva.Inicio.Before(guardada.Fin) {
+			return ErrSolapamiento
+		}
+	}
+	if futuras >= limites.MaxFuturas {
+		return ErrCuotaEscolar
+	}
+	if r.superaCuotaSemanal(reserva, limites.MaxPorCursoSemana) {
+		return ErrCuotaCursoSemana
+	}
+	return nil
+}
+
+func (r *RepositorioMemoria) superaCuotaSemanal(reserva *Reserva, maximo int) bool {
+	inicioSemana, finSemana := SemanaLima(reserva.Inicio)
+	delCurso := 0
+	for _, guardada := range r.reservas {
+		if guardada.EscolarID == reserva.EscolarID && guardada.Curso == reserva.Curso &&
+			guardada.Estado == EstadoConfirmada &&
+			!guardada.Inicio.Before(inicioSemana) && guardada.Inicio.Before(finSemana) {
+			delCurso++
+		}
+	}
+	return delCurso >= maximo
 }
 
 func (r *RepositorioMemoria) PorClaveIdempotencia(_ context.Context, escolarID, clave string) (*Reserva, error) {

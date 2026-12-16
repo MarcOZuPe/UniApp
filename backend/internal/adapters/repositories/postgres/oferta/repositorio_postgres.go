@@ -67,37 +67,12 @@ func (r RepositorioPostgres) AgregarSlots(ctx context.Context, tutorID string, s
 		return CupoSemanal{}, nil, err
 	}
 
-	var cupo int
-	if err := transaccion.QueryRowContext(ctx,
-		`SELECT minutos FROM cupos_semanales WHERE tutor_id = $1 FOR UPDATE`, tutorID,
-	).Scan(&cupo); err != nil {
-		return CupoSemanal{}, nil, err
-	}
-
-	filas, err := transaccion.QueryContext(ctx, `
-		SELECT dia_semana, inicio_minuto, fin_minuto
-		FROM slots
-		WHERE tutor_id = $1`, tutorID)
+	cupo, err := bloquearCupo(ctx, transaccion, tutorID)
 	if err != nil {
 		return CupoSemanal{}, nil, err
 	}
-	existentes := make([]SlotSemanal, 0)
-	for filas.Next() {
-		var dia, inicio, fin int
-		if err := filas.Scan(&dia, &inicio, &fin); err != nil {
-			filas.Close()
-			return CupoSemanal{}, nil, err
-		}
-		existentes = append(existentes, SlotSemanal{
-			TutorID: tutorID, DiaSemana: time.Weekday(dia),
-			Inicio: HorarioDesdeMinutos(inicio), Fin: HorarioDesdeMinutos(fin),
-		})
-	}
-	if err := filas.Err(); err != nil {
-		filas.Close()
-		return CupoSemanal{}, nil, err
-	}
-	if err := filas.Close(); err != nil {
+	existentes, err := leerSlotsExistentes(ctx, transaccion, tutorID)
+	if err != nil {
 		return CupoSemanal{}, nil, err
 	}
 
@@ -112,29 +87,75 @@ func (r RepositorioPostgres) AgregarSlots(ctx context.Context, tutorID string, s
 		return CupoSemanal{}, nil, ErrCapacidadSemanal
 	}
 
-	creados := make([]SlotSemanal, 0, len(slots))
-	for _, slot := range slots {
-		var id int64
-		err := transaccion.QueryRowContext(ctx, `
-			INSERT INTO slots (tutor_id, dia_semana, inicio_minuto, fin_minuto)
-			VALUES ($1, $2, $3, $4)
-			RETURNING id`, tutorID, int(slot.DiaSemana),
-			int(slot.Inicio/time.Minute), int(slot.Fin/time.Minute),
-		).Scan(&id)
-		if err != nil {
-			var errorPostgres *pq.Error
-			if errors.As(err, &errorPostgres) && errorPostgres.Code == "23P01" {
-				return CupoSemanal{}, nil, ErrSolapamiento
-			}
-			return CupoSemanal{}, nil, err
-		}
-		slot.ID = id
-		creados = append(creados, slot)
+	creados, err := insertarSlots(ctx, transaccion, slots)
+	if err != nil {
+		return CupoSemanal{}, nil, err
 	}
 	if err := transaccion.Commit(); err != nil {
 		return CupoSemanal{}, nil, fmt.Errorf("guardar disponibilidad: %w", err)
 	}
 	return CupoSemanal{TutorID: tutorID, Minutos: cupo}, creados, nil
+}
+
+func bloquearCupo(ctx context.Context, tx *sql.Tx, tutorID string) (int, error) {
+	var cupo int
+	err := tx.QueryRowContext(ctx,
+		`SELECT minutos FROM cupos_semanales WHERE tutor_id = $1 FOR UPDATE`, tutorID,
+	).Scan(&cupo)
+	return cupo, err
+}
+
+func leerSlotsExistentes(ctx context.Context, tx *sql.Tx, tutorID string) ([]SlotSemanal, error) {
+	filas, err := tx.QueryContext(ctx, `
+		SELECT dia_semana, inicio_minuto, fin_minuto
+		FROM slots
+		WHERE tutor_id = $1`, tutorID)
+	if err != nil {
+		return nil, err
+	}
+	existentes := make([]SlotSemanal, 0)
+	for filas.Next() {
+		var dia, inicio, fin int
+		if err := filas.Scan(&dia, &inicio, &fin); err != nil {
+			filas.Close()
+			return nil, err
+		}
+		existentes = append(existentes, SlotSemanal{
+			TutorID: tutorID, DiaSemana: time.Weekday(dia),
+			Inicio: HorarioDesdeMinutos(inicio), Fin: HorarioDesdeMinutos(fin),
+		})
+	}
+	if err := filas.Err(); err != nil {
+		filas.Close()
+		return nil, err
+	}
+	if err := filas.Close(); err != nil {
+		return nil, err
+	}
+	return existentes, nil
+}
+
+func insertarSlots(ctx context.Context, tx *sql.Tx, slots []SlotSemanal) ([]SlotSemanal, error) {
+	creados := make([]SlotSemanal, 0, len(slots))
+	for _, slot := range slots {
+		var id int64
+		err := tx.QueryRowContext(ctx, `
+			INSERT INTO slots (tutor_id, dia_semana, inicio_minuto, fin_minuto)
+			VALUES ($1, $2, $3, $4)
+			RETURNING id`, slot.TutorID, int(slot.DiaSemana),
+			int(slot.Inicio/time.Minute), int(slot.Fin/time.Minute),
+		).Scan(&id)
+		if err != nil {
+			var errorPostgres *pq.Error
+			if errors.As(err, &errorPostgres) && errorPostgres.Code == "23P01" {
+				return nil, ErrSolapamiento
+			}
+			return nil, err
+		}
+		slot.ID = id
+		creados = append(creados, slot)
+	}
+	return creados, nil
 }
 
 func (r RepositorioPostgres) EliminarSlot(ctx context.Context, tutorID string, slotID int64) error {

@@ -382,31 +382,8 @@ type DatosEntradaAuditoria struct {
 // RestaurarRegistroMinutos reconstituye un registro desde la persistencia y
 // valida sus invariantes (sin aplicar plazos, que rigen al actuar).
 func RestaurarRegistroMinutos(d DatosRegistroMinutos) (*RegistroMinutos, error) {
-	if d.SesionID == "" || d.ReservaID == "" || d.TutorID == "" || d.EscolarID == "" || d.FinSesion.IsZero() {
-		return nil, ErrSesionInvalida
-	}
-	switch d.Estado {
-	case MinutosPropuestos, MinutosEnDisputa, MinutosVerificados, MinutosAnulados:
-	default:
-		return nil, ErrTransicionMinutos
-	}
-	if d.Propuestos < 1 || d.Propuestos > MaxMinutosSesion {
-		return nil, ErrMinutosInvalidos
-	}
-	if d.Verificados != nil && (*d.Verificados < 0 || *d.Verificados > MaxMinutosSesion) {
-		return nil, ErrMinutosInvalidos
-	}
-	if d.Estado == MinutosVerificados && d.Verificados == nil {
-		return nil, ErrMinutosInvalidos
-	}
-	if d.Estado == MinutosEnDisputa && strings.TrimSpace(d.DisputadoPor) == "" {
-		return nil, ErrAuditoriaInconsistente
-	}
-	if d.Estado == MinutosPropuestos && (d.Verificados != nil || d.DisputadoPor != "") {
-		return nil, ErrAuditoriaInconsistente
-	}
-	if len(d.Auditoria) == 0 || d.Auditoria[0].Accion != AccionProponer {
-		return nil, ErrAuditoriaInconsistente
+	if err := validarRegistroMinutos(d); err != nil {
+		return nil, err
 	}
 	r := &RegistroMinutos{
 		sesionID: d.SesionID, reservaID: d.ReservaID, tutorID: d.TutorID, escolarID: d.EscolarID,
@@ -420,6 +397,54 @@ func RestaurarRegistroMinutos(d DatosRegistroMinutos) (*RegistroMinutos, error) 
 		r.auditar(e.Accion, e.ActorID, e.ValorAnterior, e.ValorNuevo, e.Motivo, e.RegistradaEn)
 	}
 	return r, nil
+}
+
+func validarRegistroMinutos(d DatosRegistroMinutos) error {
+	if err := validarIdentidadRegistro(d); err != nil {
+		return err
+	}
+	if err := validarEstadoRegistro(d); err != nil {
+		return err
+	}
+	return validarAuditoriaRegistro(d)
+}
+
+func validarIdentidadRegistro(d DatosRegistroMinutos) error {
+	if d.SesionID == "" || d.ReservaID == "" || d.TutorID == "" || d.EscolarID == "" || d.FinSesion.IsZero() {
+		return ErrSesionInvalida
+	}
+	return nil
+}
+
+func validarEstadoRegistro(d DatosRegistroMinutos) error {
+	switch d.Estado {
+	case MinutosPropuestos, MinutosEnDisputa, MinutosVerificados, MinutosAnulados:
+	default:
+		return ErrTransicionMinutos
+	}
+	if d.Propuestos < 1 || d.Propuestos > MaxMinutosSesion {
+		return ErrMinutosInvalidos
+	}
+	if d.Verificados != nil && (*d.Verificados < 0 || *d.Verificados > MaxMinutosSesion) {
+		return ErrMinutosInvalidos
+	}
+	if d.Estado == MinutosVerificados && d.Verificados == nil {
+		return ErrMinutosInvalidos
+	}
+	if d.Estado == MinutosEnDisputa && strings.TrimSpace(d.DisputadoPor) == "" {
+		return ErrAuditoriaInconsistente
+	}
+	if d.Estado == MinutosPropuestos && (d.Verificados != nil || d.DisputadoPor != "") {
+		return ErrAuditoriaInconsistente
+	}
+	return nil
+}
+
+func validarAuditoriaRegistro(d DatosRegistroMinutos) error {
+	if len(d.Auditoria) == 0 || d.Auditoria[0].Accion != AccionProponer {
+		return ErrAuditoriaInconsistente
+	}
+	return nil
 }
 
 // RepositorioMinutos persiste los registros de I17.

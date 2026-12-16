@@ -122,3 +122,29 @@ describe('panel de administración', () => {
     expect(listarGenerales).toHaveBeenCalledTimes(2);
   });
 });
+
+describe('bitácora y eliminación de generales', () => {
+  it('muestra la bitácora formateada y elimina con confirmación', async () => {
+    listarLogsAdministracion.mockResolvedValue({
+      logs: [{
+        id: 'log-1', creado_en: '2026-11-24T15:00:00Z', categoria: 'seguridad',
+        evento: 'clave.cambiada', actor_id: 'u-1', actor_rol: 'escolar', ip: '127.0.0.1',
+      }],
+    });
+    const confirmar = vi.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValueOnce(true);
+    render(
+      <MemoryRouter>
+        <Administracion />
+      </MemoryRouter>
+    );
+    expect(await screen.findByText('Cambio de contraseña')).toBeTruthy();
+    expect(screen.getByText(/Seguridad/)).toBeTruthy();
+    const eliminar = screen.getAllByRole('button', { name: 'Eliminar' })[0];
+    fireEvent.click(eliminar);
+    expect(eliminarGeneral).not.toHaveBeenCalled();
+    fireEvent.click(eliminar);
+    await waitFor(() => expect(eliminarGeneral).toHaveBeenCalledWith('u-1'));
+    expect(await screen.findByText('Coordinador general eliminado.')).toBeTruthy();
+    confirmar.mockRestore();
+  });
+});

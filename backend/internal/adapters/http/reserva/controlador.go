@@ -19,6 +19,8 @@ const limiteCuerpoAdjunto = modelo.AdjuntoMaximoBytes + (1 << 20)
 
 const mensajeSinAutorizacion = "No tienes una autorización vigente para reservar tutorías. Pide a tu apoderado que la active."
 
+const mensajeCuerpoInvalido = "El cuerpo de la solicitud no es válido."
+
 type Controlador struct {
 	servicio   *modelo.Servicio
 	autenticar func(http.Handler) http.Handler
@@ -175,7 +177,7 @@ func (c *Controlador) cancelar(w http.ResponseWriter, r *http.Request) {
 		if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1<<20)).Decode(&entrada); err != nil {
 			vistaAcceso.EscribirError(w, vistaAcceso.RespuestaError{
 				Estado: http.StatusBadRequest, Codigo: "solicitud_invalida",
-				Mensaje: "El cuerpo de la solicitud no es válido.",
+				Mensaje: mensajeCuerpoInvalido,
 			})
 			return
 		}
@@ -203,7 +205,7 @@ func (c *Controlador) reprogramar(w http.ResponseWriter, r *http.Request) {
 	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1<<20)).Decode(&entrada); err != nil {
 		vistaAcceso.EscribirError(w, vistaAcceso.RespuestaError{
 			Estado: http.StatusBadRequest, Codigo: "solicitud_invalida",
-			Mensaje: "El cuerpo de la solicitud no es válido.",
+			Mensaje: mensajeCuerpoInvalido,
 		})
 		return
 	}
@@ -316,14 +318,14 @@ func decodificarCuerpo(w http.ResponseWriter, r *http.Request, destino any) bool
 	if err := decodificador.Decode(destino); err != nil {
 		vistaAcceso.EscribirError(w, vistaAcceso.RespuestaError{
 			Estado: http.StatusBadRequest, Codigo: "solicitud_invalida",
-			Mensaje: "El cuerpo de la solicitud no es válido.",
+			Mensaje: mensajeCuerpoInvalido,
 		})
 		return false
 	}
 	if err := decodificador.Decode(&struct{}{}); !errors.Is(err, io.EOF) {
 		vistaAcceso.EscribirError(w, vistaAcceso.RespuestaError{
 			Estado: http.StatusBadRequest, Codigo: "solicitud_invalida",
-			Mensaje: "El cuerpo de la solicitud no es válido.",
+			Mensaje: mensajeCuerpoInvalido,
 		})
 		return false
 	}

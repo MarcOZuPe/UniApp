@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 
 import {
@@ -12,6 +12,8 @@ import {
   formatearTamano,
   validarIncidente,
 } from '../../../domain/incidente/validadores.js';
+import { useCargaInicial } from '../../hooks/useCargaInicial.js';
+import { useFormularioConErrores } from '../../hooks/useFormularioConErrores.js';
 import { useSesion } from '../../hooks/useSesion.js';
 import '../../styles/incidentes.css';
 
@@ -31,38 +33,19 @@ export default function NuevoIncidente() {
   const [cargando, setCargando] = useState(true);
   const [errorGeneral, setErrorGeneral] = useState('');
 
-  const [formulario, setFormulario] = useState(FORMULARIO_INICIAL);
+  const { formulario, setFormulario, errores, setErrores, cambiarCampo } = useFormularioConErrores(FORMULARIO_INICIAL);
   const [archivos, setArchivos] = useState([]);
-  const [errores, setErrores] = useState({});
   const [enviando, setEnviando] = useState(false);
 
   const tutoriaSeleccionada = tutorias.find(
     (tutoria) => tutoria.reserva_id === formulario.reserva_id
   );
 
-  useEffect(() => {
-    let vigente = true;
-    setCargando(true);
-    setErrorGeneral('');
-    listarTutoriasIncidentes()
-      .then((respuesta) => {
-        if (vigente) setTutorias(respuesta?.tutorias ?? []);
-      })
-      .catch((error) => {
-        if (vigente) setErrorGeneral(error.message);
-      })
-      .finally(() => {
-        if (vigente) setCargando(false);
-      });
-    return () => {
-      vigente = false;
-    };
-  }, []);
-
-  function cambiarCampo(campo, valor) {
-    setFormulario((actual) => ({ ...actual, [campo]: valor }));
-    setErrores((actual) => ({ ...actual, [campo]: '' }));
-  }
+  useCargaInicial(() => listarTutoriasIncidentes(), {
+    onDatos: (respuesta) => setTutorias(respuesta?.tutorias ?? []),
+    onError: (error) => setErrorGeneral(error.message),
+    onFinalizar: () => setCargando(false),
+  });
 
   function cambiarArchivos(evento) {
     const seleccionados = Array.from(evento.target.files ?? []);
@@ -216,7 +199,7 @@ export default function NuevoIncidente() {
             {archivos.length > 0 && (
               <ul className="incidente-archivos">
                 {archivos.map((archivo, indice) => (
-                  <li key={`${archivo.name}-${indice}`}>
+                  <li key={`${archivo.name}-${archivo.size}-${archivo.lastModified ?? ''}`}>
                     <span>{archivo.name} ({formatearTamano(archivo.size)})</span>
                     <button type="button" onClick={() => quitarArchivo(indice)}>
                       Quitar

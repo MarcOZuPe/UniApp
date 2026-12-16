@@ -197,43 +197,56 @@ func (servicio *Servicio) Ejecutar(
 	ahora := servicio.ahora()
 	resultados := make([]dominio.Resultado, 0, len(tipos))
 	for _, tipoActual := range tipos {
-		politica, err := servicio.Repositorio.Politica(ctx, tipoActual)
-		if err != nil {
-			return resultados, fmt.Errorf("%s: %w", tipoActual, err)
-		}
-		if politica.PlazoDias < 1 {
-			return resultados, fmt.Errorf("%s: %w", tipoActual, dominio.ErrPlazoInvalido)
-		}
-		excepciones, err := servicio.Repositorio.ListarExcepciones(ctx, tipoActual)
+		resultado, err := servicio.ejecutarTipo(ctx, actor, tipoActual, ahora)
 		if err != nil {
 			return resultados, err
 		}
-		excluir := make([]string, 0, len(excepciones))
-		for _, excepcion := range excepciones {
-			if excepcion.Activa(ahora) {
-				excluir = append(excluir, excepcion.ReferenciaID)
-			}
-		}
-		corte := ahora.AddDate(0, 0, -politica.PlazoDias)
-		resultado, err := servicio.Repositorio.Ejecutar(ctx, tipoActual, corte, excluir)
-		if err != nil {
-			return resultados, err
-		}
-		resultado.Excluidos = int64(len(excluir))
-		servicio.eliminarArchivos(ctx, tipoActual, resultado.Claves)
-		resultado.Claves = nil
 		resultados = append(resultados, resultado)
-		if err := servicio.auditar(ctx, actor, "retencion.ejecutada", map[string]any{
-			"tipo":       string(tipoActual),
-			"corte":      corte.Format(time.RFC3339),
-			"eliminados": resultado.Eliminados,
-			"excluidos":  resultado.Excluidos,
-			"plazo_dias": politica.PlazoDias,
-		}); err != nil {
-			return resultados, err
-		}
 	}
 	return resultados, nil
+}
+
+func (servicio *Servicio) ejecutarTipo(
+	ctx context.Context,
+	actor Actor,
+	tipoActual dominio.Tipo,
+	ahora time.Time,
+) (dominio.Resultado, error) {
+	politica, err := servicio.Repositorio.Politica(ctx, tipoActual)
+	if err != nil {
+		return dominio.Resultado{}, fmt.Errorf("%s: %w", tipoActual, err)
+	}
+	if politica.PlazoDias < 1 {
+		return dominio.Resultado{}, fmt.Errorf("%s: %w", tipoActual, dominio.ErrPlazoInvalido)
+	}
+	excepciones, err := servicio.Repositorio.ListarExcepciones(ctx, tipoActual)
+	if err != nil {
+		return dominio.Resultado{}, err
+	}
+	excluir := make([]string, 0, len(excepciones))
+	for _, excepcion := range excepciones {
+		if excepcion.Activa(ahora) {
+			excluir = append(excluir, excepcion.ReferenciaID)
+		}
+	}
+	corte := ahora.AddDate(0, 0, -politica.PlazoDias)
+	resultado, err := servicio.Repositorio.Ejecutar(ctx, tipoActual, corte, excluir)
+	if err != nil {
+		return dominio.Resultado{}, err
+	}
+	resultado.Excluidos = int64(len(excluir))
+	servicio.eliminarArchivos(ctx, tipoActual, resultado.Claves)
+	resultado.Claves = nil
+	if err := servicio.auditar(ctx, actor, "retencion.ejecutada", map[string]any{
+		"tipo":       string(tipoActual),
+		"corte":      corte.Format(time.RFC3339),
+		"eliminados": resultado.Eliminados,
+		"excluidos":  resultado.Excluidos,
+		"plazo_dias": politica.PlazoDias,
+	}); err != nil {
+		return dominio.Resultado{}, err
+	}
+	return resultado, nil
 }
 
 func (servicio *Servicio) eliminarArchivos(ctx context.Context, tipo dominio.Tipo, claves []string) {

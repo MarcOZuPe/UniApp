@@ -30,8 +30,8 @@ export default function Coordinacion() {
   const { panel, metricas, auditoria, mensajeError } = usePanelCoordinacion();
 
   return (
-    <main className="pagina-coordinacion">
-      <h1>Zona de coordinación</h1>
+    <main className="pagina-coordinacion" aria-labelledby="titulo-coordinacion">
+      <h1 id="titulo-coordinacion">Zona de coordinación</h1>
       <p>Hola, {usuario?.nombre_uso}.</p>
       {mensajeError && <p className="error" role="alert">{mensajeError}</p>}
       {!panel && !mensajeError && <p role="status">Cargando panel…</p>}

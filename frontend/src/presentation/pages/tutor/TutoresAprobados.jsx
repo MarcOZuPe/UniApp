@@ -35,8 +35,8 @@ export default function TutoresAprobados() {
   }, []);
 
   return (
-    <main className="pagina-tutor">
-      <h1>Expedientes aprobados</h1>
+    <main className="pagina-tutor" aria-labelledby="titulo-aprobados">
+      <h1 id="titulo-aprobados">Expedientes aprobados</h1>
       <p>Consulta el historial de expedientes aprobados por coordinación, incluidos los que ya vencieron.</p>
       {error && <p className="error" role="alert">{error}</p>}
       {cargando && <p role="status">Cargando expedientes aprobados…</p>}

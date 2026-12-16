@@ -9,6 +9,13 @@ import (
 	"strings"
 )
 
+const (
+	tipoContenidoJSON    = "application/json; charset=utf-8"
+	cabeceraCacheControl = "Cache-Control"
+	cabeceraContentType  = "Content-Type"
+	valorSinCache        = "no-store"
+)
+
 type ErrorJSON struct {
 	Codigo  string            `json:"codigo"`
 	Mensaje string            `json:"mensaje"`
@@ -24,8 +31,8 @@ type RespuestaError struct {
 
 func EscribirJSON(writer http.ResponseWriter, codigoEstado int, payload any) {
 	if payload == nil {
-		writer.Header().Set("Content-Type", "application/json; charset=utf-8")
-		writer.Header().Set("Cache-Control", "no-store")
+		writer.Header().Set(cabeceraContentType, tipoContenidoJSON)
+		writer.Header().Set(cabeceraCacheControl, valorSinCache)
 		writer.WriteHeader(codigoEstado)
 		return
 	}
@@ -36,8 +43,8 @@ func EscribirJSON(writer http.ResponseWriter, codigoEstado int, payload any) {
 		})
 		return
 	}
-	writer.Header().Set("Content-Type", "application/json; charset=utf-8")
-	writer.Header().Set("Cache-Control", "no-store")
+	writer.Header().Set(cabeceraContentType, tipoContenidoJSON)
+	writer.Header().Set(cabeceraCacheControl, valorSinCache)
 	writer.WriteHeader(codigoEstado)
 	_, _ = writer.Write(append(cuerpo, '\n'))
 }
@@ -73,14 +80,14 @@ func EscribirJSONCacheable(
 	if maxAge < 0 {
 		maxAge = 0
 	}
-	writer.Header().Set("Cache-Control", "public, max-age="+strconv.Itoa(maxAge)+", must-revalidate")
+	writer.Header().Set(cabeceraCacheControl, "public, max-age="+strconv.Itoa(maxAge)+", must-revalidate")
 	writer.Header().Set("ETag", etag)
 	writer.Header().Set("Vary", "Accept-Encoding")
 	if etiquetaCoincide(request.Header.Get("If-None-Match"), etag) {
 		writer.WriteHeader(http.StatusNotModified)
 		return
 	}
-	writer.Header().Set("Content-Type", "application/json; charset=utf-8")
+	writer.Header().Set(cabeceraContentType, tipoContenidoJSON)
 	writer.WriteHeader(codigoEstado)
 	_, _ = writer.Write(cuerpo)
 }

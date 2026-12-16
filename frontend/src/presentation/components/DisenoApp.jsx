@@ -39,6 +39,7 @@ export default function DisenoApp() {
 
   return (
     <div className="min-h-screen md:grid md:grid-cols-[16.5rem_1fr]">
+      <a href="#contenido-principal" className="skip-link">Saltar al contenido</a>
       <nav aria-label="Principal"
         className="sticky top-0 z-10 flex flex-col gap-4 border-b border-stone-200 bg-white/95 p-4 backdrop-blur md:h-screen md:border-b-0 md:border-r md:p-5 dark:border-stone-800 dark:bg-stone-900/95">
         <div className="flex items-center justify-between gap-3">
@@ -85,7 +86,7 @@ export default function DisenoApp() {
         )}
       </nav>
 
-      <div className="contenido-app min-w-0">
+      <div id="contenido-principal" tabIndex={-1} className="contenido-app min-w-0">
         <Outlet />
       </div>
     </div>

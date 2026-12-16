@@ -11,12 +11,18 @@ const CABECERAS_JSON = { 'Content-Type': 'application/json' };
 const ERROR_DE_RED = { codigo: 'red', mensaje: 'No hay conexión con el servidor.' };
 
 
+function construirCuerpo(cuerpo, formulario) {
+  if (!cuerpo) return undefined;
+  if (formulario) return cuerpo;
+  return JSON.stringify(cuerpo);
+}
+
 function construirPeticion(metodo, cuerpo, formulario = false) {
   return {
     method: metodo,
     credentials: 'same-origin',
     headers: cuerpo && !formulario ? CABECERAS_JSON : {},
-    body: cuerpo ? (formulario ? cuerpo : JSON.stringify(cuerpo)) : undefined,
+    body: construirCuerpo(cuerpo, formulario),
     signal: AbortSignal.timeout(15000),
   };
 }

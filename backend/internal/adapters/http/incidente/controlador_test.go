@@ -1,10 +1,13 @@
 package incidente
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
+	"mime/multipart"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 	"time"
 
@@ -125,5 +128,70 @@ func TestControladorIncidenteListarDetalleYEvidencia(t *testing.T) {
 	manejador.ServeHTTP(respuesta, peticion)
 	if respuesta.Code != http.StatusOK || respuesta.Body.Len() == 0 {
 		t.Fatalf("evidencia: %d %s", respuesta.Code, respuesta.Body)
+	}
+}
+
+func TestControladorIncidenteRegistrarYTutorias(t *testing.T) {
+	manejador, cookie, _ := entornoIncidente(t)
+	peticion := httptest.NewRequest(http.MethodGet, "/api/incidentes/tutorias", nil)
+	peticion.AddCookie(cookie)
+	respuesta := httptest.NewRecorder()
+	manejador.ServeHTTP(respuesta, peticion)
+	if respuesta.Code != http.StatusOK || !strings.Contains(respuesta.Body.String(), `"reserva-1"`) {
+		t.Fatalf("tutorías: %d %s", respuesta.Code, respuesta.Body)
+	}
+
+	// Multipart inválido: falta el boundary.
+	peticion = httptest.NewRequest(http.MethodPost, "/api/incidentes", strings.NewReader("no multipart"))
+	peticion.Header.Set("Content-Type", "multipart/form-data")
+	peticion.AddCookie(cookie)
+	respuesta = httptest.NewRecorder()
+	manejador.ServeHTTP(respuesta, peticion)
+	if respuesta.Code != http.StatusBadRequest {
+		t.Fatalf("multipart inválido: %d %s", respuesta.Code, respuesta.Body)
+	}
+
+	var cuerpo bytes.Buffer
+	escritor := multipart.NewWriter(&cuerpo)
+	_ = escritor.WriteField("reserva_id", "reserva-1")
+	_ = escritor.WriteField("tipo", "otro")
+	_ = escritor.WriteField("descripcion", "Descripción válida del incidente reportado")
+	parte, err := escritor.CreateFormFile("evidencias", "evidencia.pdf")
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, _ = parte.Write([]byte("%PDF-1.4 contenido de prueba"))
+	if err := escritor.Close(); err != nil {
+		t.Fatal(err)
+	}
+	peticion = httptest.NewRequest(http.MethodPost, "/api/incidentes", &cuerpo)
+	peticion.Header.Set("Content-Type", escritor.FormDataContentType())
+	peticion.AddCookie(cookie)
+	respuesta = httptest.NewRecorder()
+	manejador.ServeHTTP(respuesta, peticion)
+	if respuesta.Code != http.StatusCreated {
+		t.Fatalf("registrar incidente: %d %s", respuesta.Code, respuesta.Body)
+	}
+	var creado struct {
+		ID string `json:"id"`
+	}
+	if err := json.Unmarshal(respuesta.Body.Bytes(), &creado); err != nil || creado.ID == "" {
+		t.Fatalf("respuesta de registro inesperada: %s", respuesta.Body)
+	}
+	peticion = httptest.NewRequest(http.MethodPost, "/api/incidentes/"+creado.ID+"/revision",
+		strings.NewReader(`{"resultado":"procede","comentario":"Comentario válido"}`))
+	peticion.Header.Set("Content-Type", "application/json")
+	peticion.AddCookie(cookie)
+	respuesta = httptest.NewRecorder()
+	manejador.ServeHTTP(respuesta, peticion)
+	if respuesta.Code != http.StatusForbidden {
+		t.Fatalf("un escolar no debe revisar: %d %s", respuesta.Code, respuesta.Body)
+	}
+	peticion = httptest.NewRequest(http.MethodGet, "/api/incidentes/00000000-0000-4000-8000-000000000000", nil)
+	peticion.AddCookie(cookie)
+	respuesta = httptest.NewRecorder()
+	manejador.ServeHTTP(respuesta, peticion)
+	if respuesta.Code != http.StatusNotFound {
+		t.Fatalf("incidente inexistente: %d %s", respuesta.Code, respuesta.Body)
 	}
 }

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 
 import {
@@ -8,6 +8,8 @@ import {
   listarLogsAdministracion,
 } from '../../../application/acceso/administracion.js';
 import { listarFacultades } from '../../../application/acceso/registro.js';
+import { useCargaInicial } from '../../hooks/useCargaInicial.js';
+import { useFormularioConErrores } from '../../hooks/useFormularioConErrores.js';
 import '../../styles/panel-coordinacion.css';
 
 const FORMULARIO_INICIAL = {
@@ -33,8 +35,7 @@ export default function Administracion() {
   const [generales, setGenerales] = useState([]);
   const [facultades, setFacultades] = useState([]);
   const [logs, setLogs] = useState([]);
-  const [formulario, setFormulario] = useState(FORMULARIO_INICIAL);
-  const [errores, setErrores] = useState({});
+  const { formulario, setFormulario, errores, setErrores, cambiarCampo } = useFormularioConErrores(FORMULARIO_INICIAL);
   const [cargando, setCargando] = useState(true);
   const [enviando, setEnviando] = useState(false);
   const [eliminando, setEliminando] = useState('');
@@ -73,26 +74,11 @@ export default function Administracion() {
     return consultarAdministracion().then(aplicarDatos);
   }
 
-  useEffect(() => {
-    let vigente = true;
-    consultarAdministracion()
-      .then((datos) => {
-        if (vigente) aplicarDatos(datos);
-      })
-      .catch((error) => {
-        if (vigente) setErrorGeneral(error.message);
-      })
-      .finally(() => {
-        if (vigente) setCargando(false);
-      });
-    return () => {
-      vigente = false;
-    };
-  }, []);
-  function cambiarCampo(campo, valor) {
-    setFormulario((actual) => ({ ...actual, [campo]: valor }));
-    setErrores((actual) => ({ ...actual, [campo]: '' }));
-  }
+  useCargaInicial(consultarAdministracion, {
+    onDatos: aplicarDatos,
+    onError: (error) => setErrorGeneral(error.message),
+    onFinalizar: () => setCargando(false),
+  });
 
   async function crear(evento) {
     evento.preventDefault();
@@ -224,37 +210,39 @@ function FormularioGeneral({ formulario, facultades, errores, enviando, alCambia
   );
 }
 
-function ListaGenerales({ generales, cargando, eliminando, alEliminar }) {
+function ContenidoGenerales({ generales, cargando, eliminando, alEliminar }) {
+  if (cargando) return <p role="status">Cargando administración…</p>;
+  if (generales.length === 0) return <p>No hay coordinadores generales activos.</p>;
+  return (
+    <ul className="panel-coordinadores">
+      {generales.map((general) => (
+        <li key={general.id}>
+          <span>
+            <strong>{general.nombre_uso}</strong>
+            <small>
+              {general.email}
+              {general.facultad_nombre ? ` · ${general.facultad_nombre}` : ''}
+            </small>
+          </span>
+          <button
+            type="button"
+            className="boton-peligro"
+            disabled={eliminando === general.id}
+            onClick={() => alEliminar(general)}
+          >
+            {eliminando === general.id ? 'Eliminando…' : 'Eliminar'}
+          </button>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function ListaGenerales(props) {
   return (
     <section aria-labelledby="titulo-generales">
       <h2 id="titulo-generales">Coordinadores generales activos</h2>
-      {cargando ? (
-        <p role="status">Cargando administración…</p>
-      ) : generales.length === 0 ? (
-        <p>No hay coordinadores generales activos.</p>
-      ) : (
-        <ul className="panel-coordinadores">
-          {generales.map((general) => (
-            <li key={general.id}>
-              <span>
-                <strong>{general.nombre_uso}</strong>
-                <small>
-                  {general.email}
-                  {general.facultad_nombre ? ` · ${general.facultad_nombre}` : ''}
-                </small>
-              </span>
-              <button
-                type="button"
-                className="boton-peligro"
-                disabled={eliminando === general.id}
-                onClick={() => alEliminar(general)}
-              >
-                {eliminando === general.id ? 'Eliminando…' : 'Eliminar'}
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
+      <ContenidoGenerales {...props} />
     </section>
   );
 }

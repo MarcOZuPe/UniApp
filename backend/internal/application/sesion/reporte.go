@@ -35,7 +35,7 @@ func (s ServicioReporte) Generar(ctx context.Context, filtro FiltroReporte, coor
 	for i, sesion := range sesiones {
 		ids[i] = sesion.ID()
 	}
-	// Una sola lectura de minutos para todo el periodo, si el repositorio lo
+	// Una sola lectura de minutos para el periodo completo, si el repositorio lo
 	// permite (I23); las sesiones sin registro quedan con Minutos nil.
 	minutos, err := s.Minutos.VistaDeSesiones(ctx, ids, ahora)
 	if err != nil {

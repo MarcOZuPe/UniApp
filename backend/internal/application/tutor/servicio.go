@@ -59,10 +59,16 @@ func (s *Servicio) MiExpediente(ctx context.Context, tutorID string) (*Expedient
 }
 
 func (s *Servicio) Pendientes(ctx context.Context, facultadID string) ([]Expediente, error) {
+	if strings.TrimSpace(facultadID) == "" {
+		return nil, ErrSinPermiso
+	}
 	return s.repositorio.Pendientes(ctx, facultadID)
 }
 
 func (s *Servicio) Aprobados(ctx context.Context, facultadID string) ([]Expediente, error) {
+	if strings.TrimSpace(facultadID) == "" {
+		return nil, ErrSinPermiso
+	}
 	return s.repositorio.Aprobados(ctx, facultadID)
 }
 
@@ -76,6 +82,9 @@ func (s *Servicio) Revisar(
 	expediente, err := s.repositorio.PorTutor(ctx, tutorID)
 	if err != nil {
 		return nil, err
+	}
+	if strings.TrimSpace(facultadID) == "" {
+		return nil, ErrSinPermiso
 	}
 	if err := exigirMismaFacultad(expediente.FacultadID, facultadID); err != nil {
 		return nil, err
@@ -121,6 +130,9 @@ func (s *Servicio) DescargarDocumento(
 		return nil, Documento{}, ErrSinPermiso
 	}
 	if coordinador {
+		if strings.TrimSpace(facultadID) == "" {
+			return nil, Documento{}, ErrSinPermiso
+		}
 		expediente, err := s.repositorio.PorTutor(ctx, propietarioID)
 		if err != nil {
 			return nil, Documento{}, err

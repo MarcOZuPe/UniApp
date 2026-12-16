@@ -12,6 +12,7 @@ Resumen para quien revisa el repositorio. El detalle técnico está en `docs/` y
 | Diagrama entidad-relación | `docs/modelo-datos.md` (Mermaid, PR #80) |
 | Cómo levantar en local | `docs/levantar-local.md` y `scripts/levantar-local.ps1` |
 | Retención y endurecimiento I19 | `docs/flujo-a/i19-retencion-endurecimiento.md` |
+| Tutor y accesibilidad I20 | `docs/flujo-b/i20-tutor-accesibilidad.md` |
 | Clasificar fallos esperados vs reales | `scripts/clasificar-fallos.sh` y `scripts/clasificar-fallos-frontend.sh` |
 
 ## Cómo verificar
@@ -28,7 +29,7 @@ Resumen para quien revisa el repositorio. El detalle técnico está en `docs/` y
 ./scripts/clasificar-fallos-frontend.sh
 ```
 
-Estado medido 2026-12-12: backend `go test ./...` sin fallos; frontend 113/113 tests aprobados. La cobertura se recalcula con `./scripts/cobertura-docker.sh`.
+Estado medido 2026-12-12: backend `go test ./...` sin fallos; frontend 124/124 tests aprobados. La cobertura se recalcula con `./scripts/cobertura-docker.sh`.
 
 ## En local
 

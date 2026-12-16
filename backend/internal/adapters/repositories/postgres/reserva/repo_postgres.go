@@ -10,6 +10,8 @@ import (
 	"github.com/lib/pq"
 )
 
+const prefijoSelect = "SELECT "
+
 const columnasReserva = "id, escolar_id, tutor_id, tutor_nombre, slot_id, curso, grado, inicio, fin, tema, objetivo, estado, clave_idempotencia, creada_en, cancelada_en, motivo_cancelacion"
 
 const columnasAdjunto = "id, nombre, tipo, tamano_bytes, estado, motivo, huella, clave_almacenamiento, creado_en"
@@ -31,66 +33,112 @@ func (r RepositorioPostgres) ReservarTransaccional(ctx context.Context, reserva 
 
 	// Serializa las reservas de un mismo escolar: evita que dos peticiones simultáneas
 	// pasen la cuota y el solapamiento a la vez.
-	if _, err := tx.ExecContext(ctx, "SELECT pg_advisory_xact_lock(hashtext($1)::bigint)", reserva.EscolarID); err != nil {
+	if err := bloquearReservasEscolar(ctx, tx, reserva.EscolarID); err != nil {
 		return nil, false, err
 	}
-
-	if reserva.ClaveIdempotencia != "" {
-		existente, err := reservaPorClave(ctx, tx, reserva.EscolarID, reserva.ClaveIdempotencia)
-		switch {
-		case err == nil:
-			return existente, false, nil
-		case !errors.Is(err, ErrReservaNoEncontrada):
-			return nil, false, err
-		}
+	if existente, encontrada, err := buscarIdempotente(ctx, tx, reserva); err != nil {
+		return nil, false, err
+	} else if encontrada {
+		return existente, false, nil
 	}
+	if err := validarCupoYSlot(ctx, tx, reserva, limites); err != nil {
+		return nil, false, err
+	}
+	id, existente, err := insertarReservaNueva(ctx, tx, reserva)
+	if err != nil {
+		return nil, false, err
+	}
+	if existente != nil {
+		return existente, false, nil
+	}
+	if err := crearDependenciasReserva(ctx, tx, id, reserva, r.AnticipacionRecordatorio); err != nil {
+		return nil, false, err
+	}
+	if err := tx.Commit(); err != nil {
+		return nil, false, err
+	}
+	guardada := *reserva
+	guardada.ID = id
+	return &guardada, true, nil
+}
 
+func bloquearReservasEscolar(ctx context.Context, tx *sql.Tx, escolarID string) error {
+	_, err := tx.ExecContext(ctx, "SELECT pg_advisory_xact_lock(hashtext($1)::bigint)", escolarID)
+	return err
+}
+
+func buscarIdempotente(ctx context.Context, tx *sql.Tx, reserva *Reserva) (*Reserva, bool, error) {
+	if reserva.ClaveIdempotencia == "" {
+		return nil, false, nil
+	}
+	existente, err := reservaPorClave(ctx, tx, reserva.EscolarID, reserva.ClaveIdempotencia)
+	switch {
+	case err == nil:
+		return existente, true, nil
+	case !errors.Is(err, ErrReservaNoEncontrada):
+		return nil, false, err
+	default:
+		return nil, false, nil
+	}
+}
+
+func validarCupoYSlot(ctx context.Context, tx *sql.Tx, reserva *Reserva, limites Limites) error {
 	// El slot se revisa antes que la cuota para dar el mensaje correcto; la carrera real
 	// la resuelve el índice único al insertar.
 	var tomado bool
 	if err := tx.QueryRowContext(ctx, "SELECT EXISTS(SELECT 1 FROM reservas WHERE slot_id = $1)", reserva.SlotID).Scan(&tomado); err != nil {
-		return nil, false, err
+		return err
 	}
 	if tomado {
-		return nil, false, ErrSlotOcupado
+		return ErrSlotOcupado
 	}
-
 	var futuras int
 	if err := tx.QueryRowContext(ctx, "SELECT count(*) FROM reservas WHERE escolar_id = $1 AND estado = 'confirmada' AND inicio > $2", reserva.EscolarID, reserva.CreadaEn).Scan(&futuras); err != nil {
-		return nil, false, err
+		return err
 	}
 	if futuras >= limites.MaxFuturas {
-		return nil, false, ErrCuotaEscolar
+		return ErrCuotaEscolar
 	}
-
 	inicioSemana, finSemana := SemanaLima(reserva.Inicio)
 	var delCurso int
 	if err := tx.QueryRowContext(ctx, "SELECT count(*) FROM reservas WHERE escolar_id = $1 AND curso = $2 AND estado = 'confirmada' AND inicio >= $3 AND inicio < $4", reserva.EscolarID, reserva.Curso, inicioSemana, finSemana).Scan(&delCurso); err != nil {
-		return nil, false, err
+		return err
 	}
 	if delCurso >= limites.MaxPorCursoSemana {
-		return nil, false, ErrCuotaCursoSemana
+		return ErrCuotaCursoSemana
 	}
+	return nil
+}
 
+func insertarReservaNueva(ctx context.Context, tx *sql.Tx, reserva *Reserva) (string, *Reserva, error) {
 	var id string
-	err = tx.QueryRowContext(ctx, "INSERT INTO reservas (escolar_id, tutor_id, tutor_nombre, slot_id, curso, grado, inicio, fin, tema, objetivo, estado, clave_idempotencia, creada_en) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13) RETURNING id",
+	err := tx.QueryRowContext(ctx, "INSERT INTO reservas (escolar_id, tutor_id, tutor_nombre, slot_id, curso, grado, inicio, fin, tema, objetivo, estado, clave_idempotencia, creada_en) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13) RETURNING id",
 		reserva.EscolarID, reserva.TutorID, reserva.TutorNombre, reserva.SlotID, reserva.Curso, reserva.Grado,
 		reserva.Inicio, reserva.Fin, reserva.Tema, reserva.Objetivo, string(reserva.Estado), nullable(reserva.ClaveIdempotencia), reserva.CreadaEn,
 	).Scan(&id)
-	if err != nil {
-		if esCodigo(err, "23505") && nombreRestriccion(err) == "reservas_idempotencia_uq" && reserva.ClaveIdempotencia != "" {
-			existente, errExistente := reservaPorClave(ctx, tx, reserva.EscolarID, reserva.ClaveIdempotencia)
-			if errExistente != nil {
-				return nil, false, errExistente
-			}
-			return existente, false, nil
-		}
-		return nil, false, traducirError(err)
+	if err == nil {
+		return id, nil, nil
 	}
+	if esCodigo(err, "23505") && nombreRestriccion(err) == "reservas_idempotencia_uq" && reserva.ClaveIdempotencia != "" {
+		existente, errExistente := reservaPorClave(ctx, tx, reserva.EscolarID, reserva.ClaveIdempotencia)
+		if errExistente != nil {
+			return "", nil, errExistente
+		}
+		return "", existente, nil
+	}
+	return "", nil, traducirError(err)
+}
+
+func crearDependenciasReserva(
+	ctx context.Context,
+	tx *sql.Tx,
+	id string,
+	reserva *Reserva,
+	anticipacion time.Duration,
+) error {
 	// I05: crear la sesion asociada a la reserva confirmada.
 	if reserva.Estado == EstadoConfirmada {
 		sesionID := "sesion-" + id
-
 		_, err := tx.ExecContext(ctx, `
 			INSERT INTO sesion_sesiones (
 				id, reserva_id, tutor_id, escolar_id, inicio, fin
@@ -105,19 +153,11 @@ func (r RepositorioPostgres) ReservarTransaccional(ctx context.Context, reserva 
 			reserva.Fin,
 		)
 		if err != nil {
-			return nil, false, err
+			return err
 		}
 	}
 	// I10: persistir entregas en la misma transacción; I09 conserva sus validaciones.
-	if err := encolarNotificaciones(ctx, tx, id, reserva, r.AnticipacionRecordatorio); err != nil {
-		return nil, false, err
-	}
-	if err := tx.Commit(); err != nil {
-		return nil, false, err
-	}
-	guardada := *reserva
-	guardada.ID = id
-	return &guardada, true, nil
+	return encolarNotificaciones(ctx, tx, id, reserva, anticipacion)
 }
 
 func (r RepositorioPostgres) PorClaveIdempotencia(ctx context.Context, escolarID, clave string) (*Reserva, error) {
@@ -129,7 +169,7 @@ type consultaReserva interface {
 }
 
 func reservaPorClave(ctx context.Context, base consultaReserva, escolarID, clave string) (*Reserva, error) {
-	reserva, err := escanearReserva(base.QueryRowContext(ctx, "SELECT "+columnasReserva+" FROM reservas WHERE escolar_id = $1 AND clave_idempotencia = $2", escolarID, clave))
+	reserva, err := escanearReserva(base.QueryRowContext(ctx, prefijoSelect+columnasReserva+" FROM reservas WHERE escolar_id = $1 AND clave_idempotencia = $2", escolarID, clave))
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, ErrReservaNoEncontrada
 	}
@@ -140,7 +180,7 @@ func reservaPorClave(ctx context.Context, base consultaReserva, escolarID, clave
 }
 
 func (r RepositorioPostgres) PorID(ctx context.Context, id string) (*Reserva, error) {
-	reserva, err := escanearReserva(r.DB.QueryRowContext(ctx, "SELECT "+columnasReserva+" FROM reservas WHERE id = $1", id))
+	reserva, err := escanearReserva(r.DB.QueryRowContext(ctx, prefijoSelect+columnasReserva+" FROM reservas WHERE id = $1", id))
 	if errors.Is(err, sql.ErrNoRows) || esIdentificadorInvalido(err) {
 		return nil, ErrReservaNoEncontrada
 	}
@@ -156,7 +196,7 @@ func (r RepositorioPostgres) PorID(ctx context.Context, id string) (*Reserva, er
 }
 
 func (r RepositorioPostgres) PorEscolar(ctx context.Context, escolarID string) ([]Reserva, error) {
-	filas, err := r.DB.QueryContext(ctx, "SELECT "+columnasReserva+" FROM reservas WHERE escolar_id = $1 ORDER BY inicio", escolarID)
+	filas, err := r.DB.QueryContext(ctx, prefijoSelect+columnasReserva+" FROM reservas WHERE escolar_id = $1 ORDER BY inicio", escolarID)
 	if err != nil {
 		return nil, err
 	}
@@ -180,7 +220,7 @@ func (r RepositorioPostgres) PorEscolar(ctx context.Context, escolarID string) (
 func (r RepositorioPostgres) PorTutor(ctx context.Context, tutorID string) ([]Reserva, error) {
 	filas, err := r.DB.QueryContext(
 		ctx,
-		"SELECT "+columnasReserva+" FROM reservas WHERE tutor_id = $1 ORDER BY inicio, id",
+		prefijoSelect+columnasReserva+" FROM reservas WHERE tutor_id = $1 ORDER BY inicio, id",
 		tutorID,
 	)
 	if err != nil {
@@ -265,7 +305,7 @@ func (r RepositorioPostgres) AgregarAdjuntoConLimite(ctx context.Context, reserv
 	}
 
 	existente, err := escanearAdjunto(tx.QueryRowContext(ctx,
-		"SELECT "+columnasAdjunto+" FROM reserva_adjuntos WHERE reserva_id = $1 AND huella = $2 LIMIT 1",
+		prefijoSelect+columnasAdjunto+" FROM reserva_adjuntos WHERE reserva_id = $1 AND huella = $2 LIMIT 1",
 		reservaID, adjunto.Huella))
 	if err == nil {
 		return existente, nil
@@ -296,7 +336,7 @@ func (r RepositorioPostgres) AgregarAdjuntoConLimite(ctx context.Context, reserv
 }
 
 func (r RepositorioPostgres) AdjuntosDe(ctx context.Context, reservaID string) ([]Adjunto, error) {
-	filas, err := r.DB.QueryContext(ctx, "SELECT "+columnasAdjunto+" FROM reserva_adjuntos WHERE reserva_id = $1 ORDER BY creado_en", reservaID)
+	filas, err := r.DB.QueryContext(ctx, prefijoSelect+columnasAdjunto+" FROM reserva_adjuntos WHERE reserva_id = $1 ORDER BY creado_en", reservaID)
 	if err != nil {
 		return nil, err
 	}
@@ -314,7 +354,7 @@ func (r RepositorioPostgres) AdjuntosDe(ctx context.Context, reservaID string) (
 }
 
 func (r RepositorioPostgres) AdjuntoPorID(ctx context.Context, reservaID, adjuntoID string) (*Adjunto, error) {
-	adjunto, err := escanearAdjunto(r.DB.QueryRowContext(ctx, "SELECT "+columnasAdjunto+" FROM reserva_adjuntos WHERE id = $1 AND reserva_id = $2", adjuntoID, reservaID))
+	adjunto, err := escanearAdjunto(r.DB.QueryRowContext(ctx, prefijoSelect+columnasAdjunto+" FROM reserva_adjuntos WHERE id = $1 AND reserva_id = $2", adjuntoID, reservaID))
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, ErrAdjuntoNoEncontrado
 	}

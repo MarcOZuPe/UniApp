@@ -75,7 +75,23 @@
   :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   input:focus-visible, select:focus-visible, textarea:focus-visible { outline-offset: 0; border-color: var(--accent); }
 
-  /* ---- Área de contenido junto a la barra lateral ---- */
+  /* Enlace de salto: invisible hasta recibir foco con teclado. */
+.skip-link {
+  position: absolute;
+  left: .75rem;
+  top: .75rem;
+  z-index: 50;
+  transform: translateY(-200%);
+  border-radius: .5rem;
+  background: var(--bg);
+  color: var(--fg);
+  padding: .65rem 1rem;
+  font-weight: 600;
+  box-shadow: 0 2px 12px rgb(0 0 0 / .2);
+}
+.skip-link:focus-visible { transform: translateY(0); }
+
+/* ---- Área de contenido junto a la barra lateral ---- */
   .contenido-app > main { max-width: 64rem; margin: 0 auto; padding: 2rem 1.25rem 4rem; }
   .contenido-app > main > h1 { font-size: clamp(1.75rem, 1.45rem + 1vw, 2.25rem); letter-spacing: -0.01em; }
   .contenido-app > main > h1 + p { color: var(--muted); font-size: 1.05rem; max-width: 65ch; }

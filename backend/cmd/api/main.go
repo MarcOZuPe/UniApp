@@ -62,18 +62,7 @@ func main() {
 	ctx, detener := context.WithCancel(context.Background())
 	defer detener()
 
-	baseDatos, err := migrations.Abrir(configuracion.DatabaseURL)
-	if err != nil {
-		registro.Fatalf("base de datos: %v", err)
-	}
-
-	if err := migrations.Migrar(ctx, baseDatos, migrations.FS); err != nil {
-		registro.Fatalf("migraciones: %v", err)
-	}
-
-	if _, err := anticipacionRecordatorio(); err != nil {
-		registro.Fatal(err)
-	}
+	baseDatos := prepararBaseDatos(ctx, registro, configuracion)
 	iniciarOutbox(ctx, baseDatos, configuracion, registro)
 
 	servicio := construirServicio(ctx, registro, configuracion, baseDatos)
@@ -147,16 +136,16 @@ func main() {
 	reservas := construirServicioReserva(baseDatos, configuracion, servicio.Autorizacion)
 
 	// Sesiones I05: conserva el catálogo y las rutas existentes.
-	manejadorSesion := construirManejadorConSesion(
-		controlador,
-		tutores,
-		catalogo,
-		reservas,
-		retencion,
-		registro,
-		configuracion,
-		baseDatos,
-	)
+	manejadorSesion := construirManejadorConSesion(dependenciasManejador{
+		controlador:   controlador,
+		tutores:       tutores,
+		catalogo:      catalogo,
+		reservas:      reservas,
+		retencion:     retencion,
+		registro:      registro,
+		configuracion: configuracion,
+		baseDatos:     baseDatos,
+	})
 
 	// Agenda y notificaciones I10.
 	manejador := construirManejadorConAgenda(
@@ -174,32 +163,44 @@ func main() {
 
 	servidor := nuevoServidor(configuracion.Puerto, manejador)
 
-	var servidorSwagger *http.Server
-	if manejadorSwagger, err := swaggerui.Rutas(rutaContratoOpenAPI()); err != nil {
-		registro.Printf("swagger: %v", err)
-	} else {
-		muxSwagger := http.NewServeMux()
-		// La API se expone también en este puerto para que "Try it out"
-		// de Swagger UI use el mismo origen y no dependa de CORS.
-		muxSwagger.Handle("/", manejador)
-		muxSwagger.Handle("/swagger", ctrl.Encadenar(
-			manejadorSwagger,
-			ctrl.Recuperar(registro),
-			ctrl.Registro(registro),
-			ctrl.CabecerasSeguras(),
-			ctrl.OrigenPermitido(configuracion.OrigenesFrontend...),
-		))
-		muxSwagger.Handle("/swagger/", ctrl.Encadenar(
-			manejadorSwagger,
-			ctrl.Recuperar(registro),
-			ctrl.Registro(registro),
-			ctrl.CabecerasSeguras(),
-			ctrl.OrigenPermitido(configuracion.OrigenesFrontend...),
-		))
-		servidorSwagger = nuevoServidor(configuracion.PuertoSwagger, muxSwagger)
-	}
-
+	servidorSwagger := construirServidorSwagger(registro, configuracion, manejador)
 	servirHastaSenalDeParada(registro, servidor, servidorSwagger, ctx)
+}
+
+func prepararBaseDatos(ctx context.Context, registro *log.Logger, configuracion config.Config) *sql.DB {
+	baseDatos, err := migrations.Abrir(configuracion.DatabaseURL)
+	if err != nil {
+		registro.Fatalf("base de datos: %v", err)
+	}
+	if err := migrations.Migrar(ctx, baseDatos, migrations.FS); err != nil {
+		registro.Fatalf("migraciones: %v", err)
+	}
+	if _, err := anticipacionRecordatorio(); err != nil {
+		registro.Fatal(err)
+	}
+	return baseDatos
+}
+
+func construirServidorSwagger(registro *log.Logger, configuracion config.Config, manejador http.Handler) *http.Server {
+	manejadorSwagger, err := swaggerui.Rutas(rutaContratoOpenAPI())
+	if err != nil {
+		registro.Printf("swagger: %v", err)
+		return nil
+	}
+	muxSwagger := http.NewServeMux()
+	// La API se expone también en este puerto para que "Try it out"
+	// de Swagger UI use el mismo origen y no dependa de CORS.
+	muxSwagger.Handle("/", manejador)
+	rutasSwagger := ctrl.Encadenar(
+		manejadorSwagger,
+		ctrl.Recuperar(registro),
+		ctrl.Registro(registro),
+		ctrl.CabecerasSeguras(),
+		ctrl.OrigenPermitido(configuracion.OrigenesFrontend...),
+	)
+	muxSwagger.Handle("/swagger", rutasSwagger)
+	muxSwagger.Handle("/swagger/", rutasSwagger)
+	return nuevoServidor(configuracion.PuertoSwagger, muxSwagger)
 }
 
 func construirServicio(
@@ -403,66 +404,59 @@ func construirBus(
 	return bus
 }
 
+type dependenciasManejador struct {
+	controlador   *ctrl.Controlador
+	tutores       http.Handler
+	catalogo      http.Handler
+	reservas      *modeloReserva.Servicio
+	retencion     http.Handler
+	registro      *log.Logger
+	configuracion config.Config
+	baseDatos     *sql.DB
+}
+
 // Manejador principal: acceso, tutor, catálogo, oferta y reservas.
-func construirManejador(
-	controlador *ctrl.Controlador,
-	tutores http.Handler,
-	catalogo http.Handler,
-	reservas *modeloReserva.Servicio,
-	retencion http.Handler,
-	registro *log.Logger,
-	configuracion config.Config,
-	baseDatos *sql.DB,
-) http.Handler {
+func construirManejador(deps dependenciasManejador) http.Handler {
 	raiz := http.NewServeMux()
 
-	raiz.Handle("/api/administracion/retencion/", retencion)
-	raiz.Handle("/api/tutor/", tutores)
-	raiz.Handle("/api/catalogo", catalogo)
-	raiz.Handle("/api/catalogo/", catalogo)
+	raiz.Handle("/api/administracion/retencion/", deps.retencion)
+	raiz.Handle("/api/tutor/", deps.tutores)
+	raiz.Handle("/api/catalogo", deps.catalogo)
+	raiz.Handle("/api/catalogo/", deps.catalogo)
 	raiz.Handle(
 		"/api/oferta/",
-		ctrlOferta.Rutas(ofertaRepo.RepositorioPostgres{DB: baseDatos}, controlador.Autenticar()),
+		ctrlOferta.Rutas(ofertaRepo.RepositorioPostgres{DB: deps.baseDatos}, deps.controlador.Autenticar()),
 	)
 
 	manejadorReserva := ctrlReserva.Nuevo(
-		reservas,
-		controlador.Autenticar(),
+		deps.reservas,
+		deps.controlador.Autenticar(),
 	).Rutas()
 
 	raiz.Handle("/api/reserva", manejadorReserva)
 	raiz.Handle("/api/reserva/", manejadorReserva)
 
-	raiz.Handle("/", controlador.Rutas())
+	raiz.Handle("/", deps.controlador.Rutas())
 
 	return ctrl.Encadenar(
 		raiz,
-		ctrl.Recuperar(registro),
-		ctrl.Registro(registro),
+		ctrl.Recuperar(deps.registro),
+		ctrl.Registro(deps.registro),
 		ctrl.CabecerasSeguras(),
-		ctrl.OrigenPermitido(configuracion.OrigenesFrontend...),
+		ctrl.OrigenPermitido(deps.configuracion.OrigenesFrontend...),
 	)
 }
 
 // Extensión I05: sesiones y asistencias sin sustituir el flujo D.
-func construirManejadorConSesion(
-	controlador *ctrl.Controlador,
-	tutores http.Handler,
-	catalogo http.Handler,
-	reservas *modeloReserva.Servicio,
-	retencion http.Handler,
-	registro *log.Logger,
-	configuracion config.Config,
-	baseDatos *sql.DB,
-) http.Handler {
+func construirManejadorConSesion(deps dependenciasManejador) http.Handler {
 	repositorioSesion := sesionRepo.RepositorioPostgres{
-		DB: baseDatos,
+		DB: deps.baseDatos,
 	}
 
 	rutasSesion := ctrlSesion.Rutas(
 		repositorioSesion,
-		controlador.Autenticar(),
-		configuracion.OrigenFrontend,
+		deps.controlador.Autenticar(),
+		deps.configuracion.OrigenFrontend,
 	)
 
 	raiz := http.NewServeMux()
@@ -471,26 +465,14 @@ func construirManejadorConSesion(
 		"/api/sesion/",
 		ctrl.Encadenar(
 			rutasSesion,
-			ctrl.Recuperar(registro),
-			ctrl.Registro(registro),
+			ctrl.Recuperar(deps.registro),
+			ctrl.Registro(deps.registro),
 			ctrl.CabecerasSeguras(),
-			ctrl.OrigenPermitido(configuracion.OrigenesFrontend...),
+			ctrl.OrigenPermitido(deps.configuracion.OrigenesFrontend...),
 		),
 	)
 
-	raiz.Handle(
-		"/",
-		construirManejador(
-			controlador,
-			tutores,
-			catalogo,
-			reservas,
-			retencion,
-			registro,
-			configuracion,
-			baseDatos,
-		),
-	)
+	raiz.Handle("/", construirManejador(deps))
 
 	return raiz
 }

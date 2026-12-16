@@ -1,10 +1,10 @@
 package catalogo
 
 import (
-	"encoding/json"
 	"net/http"
 	"time"
 
+	vistaAcceso "uniapp/internal/adapters/presentation/acceso"
 	modelo "uniapp/internal/application/catalogo"
 )
 
@@ -74,23 +74,11 @@ func PresentarSolicitudes(solicitudes []modelo.SolicitudColegio) []SolicitudCole
 }
 
 func EscribirJSON(w http.ResponseWriter, estado int, valor any) {
-	if valor == nil {
-		w.Header().Set("Content-Type", "application/json; charset=utf-8")
-		w.Header().Set("Cache-Control", "no-store")
-		w.WriteHeader(estado)
-		return
-	}
-	cuerpo, err := json.Marshal(valor)
-	if err != nil {
-		EscribirError(w, http.StatusInternalServerError, "serializacion", "No se pudo preparar la respuesta.", nil)
-		return
-	}
-	w.Header().Set("Content-Type", "application/json; charset=utf-8")
-	w.Header().Set("Cache-Control", "no-store")
-	w.WriteHeader(estado)
-	_, _ = w.Write(append(cuerpo, '\n'))
+	vistaAcceso.EscribirJSON(w, estado, valor)
 }
 
 func EscribirError(w http.ResponseWriter, estado int, codigo, mensaje string, campos map[string]string) {
-	EscribirJSON(w, estado, ErrorJSON{Codigo: codigo, Mensaje: mensaje, Campos: campos})
+	vistaAcceso.EscribirError(w, vistaAcceso.RespuestaError{
+		Estado: estado, Codigo: codigo, Mensaje: mensaje, Campos: campos,
+	})
 }
