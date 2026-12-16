@@ -90,4 +90,3 @@ func inicioSesionDemo() time.Time {
 		Truncate(24 * time.Hour).
 		Add(24*time.Hour + 15*time.Hour)
 }
-
