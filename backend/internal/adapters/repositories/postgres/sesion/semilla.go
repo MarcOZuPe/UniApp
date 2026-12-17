@@ -8,13 +8,7 @@ import (
 	"time"
 )
 
-const (
-	sesionDemoID = "sesion-i05-demo"
-	// slotDemo identifica la reserva propia de la sesión de demostración.
-	// sesion_sesiones.reserva_id es UUID con FK a reservas, así que la semilla
-	// crea su reserva en vez de usar un texto fijo o una reserva ajena.
-	slotDemo = "slot-i05-demo"
-)
+const sesionDemoID = "00000000-0000-0000-0000-000000000105"
 
 type DependenciasSiembraSesion struct {
 	BaseDatos    *sql.DB
@@ -23,28 +17,24 @@ type DependenciasSiembraSesion struct {
 }
 
 func SembrarSintetico(ctx context.Context, dependencias DependenciasSiembraSesion) error {
-	// Una base que ya tiene la sesión (por ejemplo, el VPS con el esquema
-	// anterior) no se toca.
-	if _, err := dependencias.Repositorio.SesionPorID(ctx, sesionDemoID); err == nil {
+	tutorID, err := buscarUsuarioID(ctx, dependencias.BaseDatos, "tutor.prueba@"+dependencias.DominioTutor)
+	if err != nil {
+		return err
+	}
+	escolarID, err := buscarUsuarioID(ctx, dependencias.BaseDatos, "escolar.prueba@example.test")
+	if err != nil {
+		return err
+	}
+
+	reservaID, err := buscarReservaDemoID(ctx, dependencias.BaseDatos)
+	if errors.Is(err, sql.ErrNoRows) {
 		return nil
-	} else if !errors.Is(err, ErrSesionNoEncontrada) {
-		return err
+	}
+	if err != nil {
+		return fmt.Errorf("buscar reserva sintetica: %w", err)
 	}
 
-	tutorID, tutorNombre, err := buscarUsuario(ctx, dependencias.BaseDatos, "tutor.prueba@"+dependencias.DominioTutor)
-	if err != nil {
-		return err
-	}
-	escolarID, _, err := buscarUsuario(ctx, dependencias.BaseDatos, "escolar.prueba@example.test")
-	if err != nil {
-		return err
-	}
-
-	reservaID, inicio, err := reservaDemo(ctx, dependencias.BaseDatos, escolarID, tutorID, tutorNombre, inicioSesionDemo())
-	if err != nil {
-		return err
-	}
-
+	inicio := inicioSesionDemo()
 	sesion, err := NuevaSesion(
 		sesionDemoID,
 		reservaID,
@@ -57,6 +47,12 @@ func SembrarSintetico(ctx context.Context, dependencias DependenciasSiembraSesio
 		return fmt.Errorf("crear sesion sintetica: %w", err)
 	}
 
+	if _, err := dependencias.Repositorio.SesionPorID(ctx, sesionDemoID); err == nil {
+		return nil
+	} else if !errors.Is(err, ErrSesionNoEncontrada) {
+		return err
+	}
+
 	err = dependencias.Repositorio.CrearSesion(ctx, sesion)
 	if errors.Is(err, ErrSesionDuplicada) {
 		return nil
@@ -64,54 +60,29 @@ func SembrarSintetico(ctx context.Context, dependencias DependenciasSiembraSesio
 	return err
 }
 
-// reservaDemo devuelve la reserva de la sesión de demostración y la crea si
-// no existe. Si ya existía, la sesión toma su horario para que ambas coincidan.
-func reservaDemo(
-	ctx context.Context,
-	baseDatos *sql.DB,
-	escolarID, tutorID, tutorNombre string,
-	inicio time.Time,
-) (string, time.Time, error) {
+func buscarReservaDemoID(ctx context.Context, baseDatos *sql.DB) (string, error) {
 	var reservaID string
-	var inicioReserva time.Time
-	err := baseDatos.QueryRowContext(ctx,
-		`SELECT id::text, inicio FROM reservas WHERE slot_id = $1`, slotDemo,
-	).Scan(&reservaID, &inicioReserva)
-	if err == nil {
-		return reservaID, inicioReserva.UTC(), nil
-	}
-	if !errors.Is(err, sql.ErrNoRows) {
-		return "", time.Time{}, fmt.Errorf("buscar reserva sintetica I05: %w", err)
-	}
-
-	err = baseDatos.QueryRowContext(ctx, `
-		INSERT INTO reservas (
-			escolar_id, tutor_id, tutor_nombre, slot_id, curso, grado,
-			inicio, fin, tema, objetivo
-		) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
-		RETURNING id::text`,
-		escolarID, tutorID, tutorNombre, slotDemo, "Matemática", "5to de secundaria",
-		inicio, inicio.Add(DuracionSesion),
-		"Sesión de demostración",
-		"Recorrer la asistencia, el resultado y los minutos de una tutoría.",
-	).Scan(&reservaID)
-	if err != nil {
-		return "", time.Time{}, fmt.Errorf("crear reserva sintetica I05: %w", err)
-	}
-	return reservaID, inicio, nil
-}
-
-func buscarUsuario(ctx context.Context, baseDatos *sql.DB, email string) (string, string, error) {
-	var usuarioID, nombre string
 	err := baseDatos.QueryRowContext(
 		ctx,
-		`SELECT id::text, nombre_uso FROM usuarios WHERE email = $1`,
-		email,
-	).Scan(&usuarioID, &nombre)
+		`SELECT id FROM reservas LIMIT 1`,
+	).Scan(&reservaID)
 	if err != nil {
-		return "", "", fmt.Errorf("buscar usuario sintetico %s: %w", email, err)
+		return "", err
 	}
-	return usuarioID, nombre, nil
+	return reservaID, nil
+}
+
+func buscarUsuarioID(ctx context.Context, baseDatos *sql.DB, email string) (string, error) {
+	var usuarioID string
+	err := baseDatos.QueryRowContext(
+		ctx,
+		`SELECT id FROM usuarios WHERE email = $1`,
+		email,
+	).Scan(&usuarioID)
+	if err != nil {
+		return "", fmt.Errorf("buscar usuario sintetico %s: %w", email, err)
+	}
+	return usuarioID, nil
 }
 
 func inicioSesionDemo() time.Time {
