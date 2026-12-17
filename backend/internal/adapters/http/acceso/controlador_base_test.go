@@ -7,6 +7,21 @@ import (
 	"testing"
 )
 
+func TestIPClientePriorizaXRealIPYNoConfiaEnXForwardedForDelCliente(t *testing.T) {
+	peticion := httptest.NewRequest(http.MethodPost, "/api/auth/ingreso", nil)
+	peticion.RemoteAddr = "198.51.100.20:1234"
+	peticion.Header.Set("X-Real-IP", "203.0.113.7")
+	peticion.Header.Set("X-Forwarded-For", "1.2.3.4")
+
+	if obtenida := ipCliente(peticion); obtenida != "203.0.113.7" {
+		t.Fatalf("se esperaba X-Real-IP, se obtuvo %q", obtenida)
+	}
+	peticion.Header.Del("X-Real-IP")
+	if obtenida := ipCliente(peticion); obtenida != "1.2.3.4" {
+		t.Fatalf("sin X-Real-IP se esperaba el primer X-Forwarded-For, se obtuvo %q", obtenida)
+	}
+}
+
 func TestDecodificarCuerpoRechazaCamposDesconocidosYJSONInvalido(t *testing.T) {
 	base := &controladorBase{errores: NuevoMapeadorDeErrores()}
 

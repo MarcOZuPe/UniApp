@@ -36,6 +36,19 @@ func TestF22PrefijosDeMigracionUnicos(t *testing.T) {
 	}
 }
 
+func TestNombresAnterioresDeMigracionesSonValidos(t *testing.T) {
+	for actual, anteriores := range nombresAnteriores {
+		if _, err := fs.Stat(FS, actual); err != nil {
+			t.Fatalf("la migración actual %q no existe en el FS embebido: %v", actual, err)
+		}
+		for _, anterior := range anteriores {
+			if _, err := fs.Stat(FS, anterior); err == nil {
+				t.Fatalf("el nombre anterior %q sigue embebido junto a %q", anterior, actual)
+			}
+		}
+	}
+}
+
 // B-17: sesion_sesiones.reserva_id debe ser UUID con FK a reservas, igual que
 // sesion_outbox, para no necesitar casts TEXT ni aceptar referencias rotas.
 func TestB17SesionReservaIDDebeSerUUIDConFK(t *testing.T) {

@@ -8,7 +8,7 @@ var (
 	ErrNoEncontrado            = errors.New("no encontrado")
 	ErrTokenInvalido           = errors.New("enlace inválido o vencido")
 	ErrRolNoPermitido          = errors.New("rol no permitido para registro público")
-	ErrDemasiadosIntentos      = errors.New("demasiados intentos; espera unos minutos")
+	ErrDemasiadosIntentos      = errors.New("demasiados intentos; espera 15 minutos")
 	ErrNoAutorizado            = errors.New("no autorizado")
 	ErrCoordinadorNoEncontrado = errors.New("coordinador no encontrado")
 	ErrClaveActualIncorrecta   = errors.New("la contraseña actual no es correcta")

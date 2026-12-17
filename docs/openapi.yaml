@@ -599,7 +599,7 @@ paths:
   /api/auth/registro:
     post:
       summary: Registro público (escolar, apoderado, tutor). Coordinación no se autoasigna.
-      description: La cuenta nace sin confirmar y se envía un enlace de un solo uso (30 min) al correo. Si no se confirma en ese plazo, la cuenta se borra y el correo queda libre. Un correo admite un solo registro.
+      description: La cuenta nace sin confirmar y se envía un enlace de un solo uso (30 min) al correo. Si no se confirma en ese plazo, la cuenta se borra y el correo queda libre. Un correo admite un solo registro. La respuesta 201 es idéntica exista o no el correo (anti-enumeración).
       requestBody:
         required: true
         content:
@@ -614,11 +614,11 @@ paths:
                 rol: { type: string, enum: [escolar, apoderado, tutor] }
                 facultad_id: { type: string, description: "Obligatorio para tutor; inmutable después de crear la cuenta." }
       responses:
-        '201': { description: Creado sin confirmar; se envió un enlace al correo, content: { application/json: { schema: { $ref: '#/components/schemas/Usuario' } } } }
+        '201': { description: "Respuesta genérica (se envió enlace si el correo es nuevo); no revela si el correo ya estaba registrado", content: { application/json: { schema: { type: object, properties: { mensaje: { type: string } } } } } }
         '400': { description: Solicitud inválida }
         '403': { description: Rol no permitido }
-        '409': { description: "Correo en uso (un correo, un registro)" }
         '422': { description: Validación por campo, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '429': { description: Demasiadas solicitudes desde la misma IP }
   /api/auth/ingreso:
     post:
       summary: Abre sesión (cookie HttpOnly, SameSite=Strict, 12 h)

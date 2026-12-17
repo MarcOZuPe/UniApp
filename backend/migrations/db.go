@@ -8,8 +8,18 @@ import (
 	"sort"
 	"time"
 
-	_ "github.com/lib/pq"
+	"github.com/lib/pq"
 )
+
+// Algunas migraciones se renombraron para evitar prefijos numéricos duplicados.
+// Las bases creadas con los nombres anteriores ya tienen sus cambios aplicados.
+var nombresAnteriores = map[string][]string{
+	"002b_recuperacion.up.sql":          {"002_recuperacion.up.sql"},
+	"008b_notificaciones_outbox.up.sql": {"008_notificaciones_outbox.up.sql"},
+	"008c_vinculacion.up.sql":           {"008_vinculacion.up.sql"},
+	"011b_sesion_ausencias.up.sql":      {"011_sesion_ausencias.up.sql"},
+	"020b_sesion_reportes.up.sql":       {"020_sesion_reportes.up.sql"},
+}
 
 const (
 	maxConexionesAbiertas  = 10
@@ -67,7 +77,11 @@ func aplicarSiFalta(ctx context.Context, baseDatos *sql.DB, archivos fs.FS, nomb
 
 func migracionAplicada(ctx context.Context, baseDatos *sql.DB, nombre string) (bool, error) {
 	var existe bool
-	err := baseDatos.QueryRowContext(ctx, `SELECT EXISTS(SELECT 1 FROM schema_migrations WHERE nombre=$1)`, nombre).Scan(&existe)
+	nombres := append([]string{nombre}, nombresAnteriores[nombre]...)
+	err := baseDatos.QueryRowContext(ctx,
+		`SELECT EXISTS(SELECT 1 FROM schema_migrations WHERE nombre = ANY($1))`,
+		pq.Array(nombres),
+	).Scan(&existe)
 	return existe, err
 }
 

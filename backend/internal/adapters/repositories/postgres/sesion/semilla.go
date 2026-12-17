@@ -62,9 +62,13 @@ func SembrarSintetico(ctx context.Context, dependencias DependenciasSiembraSesio
 
 func buscarReservaDemoID(ctx context.Context, baseDatos *sql.DB) (string, error) {
 	var reservaID string
+	// Las reservas de las tutorías sintéticas I13 pertenecen a sus propias sesiones.
 	err := baseDatos.QueryRowContext(
 		ctx,
-		`SELECT id FROM reservas LIMIT 1`,
+		`SELECT id FROM reservas
+		 WHERE slot_id NOT IN ('slot-i13-demo', 'slot-i13-demo-2')
+		 ORDER BY creada_en, id
+		 LIMIT 1`,
 	).Scan(&reservaID)
 	if err != nil {
 		return "", err

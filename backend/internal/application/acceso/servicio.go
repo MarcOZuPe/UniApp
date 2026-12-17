@@ -8,6 +8,7 @@ type Dependencias struct {
 	Tokens       GeneradorTokens
 	TokensSesion TokensSesion
 	Lockout      LockoutManager
+	LockoutIP    LockoutManager
 	Reloj        Reloj
 }
 
@@ -61,6 +62,10 @@ func NuevoServicio(dependencias Dependencias) *Servicio {
 	if bloqueo == nil {
 		bloqueo = lockoutNulo{}
 	}
+	bloqueoIP := dependencias.LockoutIP
+	if bloqueoIP == nil {
+		bloqueoIP = lockoutNulo{}
+	}
 	confirmacion := &ConfirmacionService{Nucleo: nucleo}
 	if nucleo.Bus != nil {
 		nucleo.Bus.Registrar(UsuarioRegistrado, NuevoConfirmacionListener(confirmacion))
@@ -68,7 +73,7 @@ func NuevoServicio(dependencias Dependencias) *Servicio {
 	return &Servicio{
 		Nucleo:         nucleo,
 		Registro:       &RegistroService{Nucleo: nucleo},
-		Sesion:         &SesionService{Nucleo: nucleo, lockout: bloqueo},
+		Sesion:         &SesionService{Nucleo: nucleo, lockout: bloqueo, lockoutIP: bloqueoIP},
 		Recuperacion:   &RecuperacionService{Nucleo: nucleo},
 		Confirmacion:   confirmacion,
 		Vinculacion:    &VinculacionService{Nucleo: nucleo},

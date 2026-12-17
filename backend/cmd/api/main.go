@@ -221,6 +221,7 @@ func construirServicio(
 		Bus:          bus,
 		TokensSesion: modelo.NuevoFirmadorSesion(configuracion.ClaveSesion),
 		Lockout:      lockout.NuevaMemoria(),
+		LockoutIP:    lockout.NuevaMemoriaPorIP(),
 	})
 
 	if liberados, err := servicio.Confirmacion.LimpiarRegistrosVencidos(ctx); err != nil {
