@@ -441,6 +441,7 @@ components:
         minutos_verificados: { type: integer, minimum: 0, maximum: 60, nullable: true }
         minutos_computables: { type: integer, minimum: 0, maximum: 60, description: 'Lo que aporta al total. Solo si esta verificado; en disputa o anulado vale 0' }
         disputado_por: { type: string }
+        resuelto: { type: boolean, description: 'Una resolucion de coordinacion fijo el valor; ya no admite disputas' }
     EntradaAuditoriaI17:
       type: object
       properties:

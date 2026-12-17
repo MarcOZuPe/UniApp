@@ -30,10 +30,11 @@ export function motivoValido(motivo) {
 }
 
 // El escolar disputa lo propuesto o lo verificado; el tutor solo un
-// verificado menor que lo que propuso. Tras una resolucion no hay mas disputas
-// (el servidor lo vuelve a comprobar).
+// verificado menor que lo que propuso. Tras una resolucion no hay mas disputas:
+// el servidor lo marca con "resuelto" y lo vuelve a comprobar.
 export function puedeDisputar(registro, usuarioID) {
   if (!registro || !usuarioID) return false;
+  if (registro.resuelto === true) return false;
   if (usuarioID === registro.escolar_id) {
     return registro.estado === 'propuesto' || registro.estado === 'verificado';
   }

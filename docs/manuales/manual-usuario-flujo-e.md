@@ -69,6 +69,8 @@ Si el escolar no está de acuerdo con lo propuesto o lo verificado, o el tutor c
 al que propuso, escribe el **Motivo de la disputa** y pulsa **Disputar minutos**. Aparece *"Disputa registrada. Los
 minutos quedan congelados."* Mientras dure la disputa, la sesión suma 0.
 
+La resolución de coordinación es final: después de ella ya no aparece **Disputar minutos** para nadie.
+
 ## 6. Verificar los minutos (coordinación)
 
 En el menú de coordinación, **Verificar minutos** abre la *Revisión de minutos*: una bandeja con los
