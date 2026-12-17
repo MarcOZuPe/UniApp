@@ -249,3 +249,44 @@ func TestReservaCancelacionReprogramacionYAdjuntosPostgres(t *testing.T) {
 		t.Fatalf("reprogramar inexistente: %v", err)
 	}
 }
+
+// Con una sola conexión en el pool, PorEscolar debe terminar: antes retenía la conexión del
+// cursor mientras pedía otra para los adjuntos y se quedaba esperando para siempre.
+func TestPorEscolarNoRetieneDosConexiones(t *testing.T) {
+	baseDatos := baseReservaIntegracion(t)
+	ctx := context.Background()
+	var escolarID string
+	if err := baseDatos.QueryRowContext(ctx,
+		`INSERT INTO usuarios (email, nombre_uso, clave_hash, rol_id)
+		 VALUES ('escolar.pool@example.test', 'Escolar Pool', 'hash', 1)
+		 RETURNING id`).Scan(&escolarID); err != nil {
+		t.Fatalf("crear escolar: %v", err)
+	}
+	ahora := time.Now().UTC()
+	repositorio := RepositorioPostgres{DB: baseDatos, AnticipacionRecordatorio: time.Hour}
+	limites := Limites{MaxFuturas: 5, MaxPorCursoSemana: 5}
+	for i, curso := range []string{"Álgebra", "Física"} {
+		inicio := ahora.Add(time.Duration(72+24*i) * time.Hour)
+		reserva := &Reserva{
+			EscolarID: escolarID, TutorID: "tutor-1", TutorNombre: "Tutor Prueba",
+			SlotID: fmt.Sprintf("slot-pool-%d", i), Curso: curso, Grado: "5to de secundaria",
+			Inicio: inicio, Fin: inicio.Add(time.Hour),
+			Tema: "Repaso general", Objetivo: "Resolver ejercicios del tema",
+			Estado: EstadoConfirmada, ClaveIdempotencia: fmt.Sprintf("clave-pool-%d", i), CreadaEn: ahora,
+		}
+		if _, _, err := repositorio.ReservarTransaccional(ctx, reserva, limites); err != nil {
+			t.Fatalf("reservar %d: %v", i, err)
+		}
+	}
+
+	baseDatos.SetMaxOpenConns(1)
+	conLimite, cancelar := context.WithTimeout(ctx, 5*time.Second)
+	defer cancelar()
+	reservas, err := repositorio.PorEscolar(conLimite, escolarID)
+	if err != nil {
+		t.Fatalf("PorEscolar con una conexión: %v", err)
+	}
+	if len(reservas) != 2 {
+		t.Fatalf("reservas esperadas 2: %d", len(reservas))
+	}
+}

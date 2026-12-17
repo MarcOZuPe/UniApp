@@ -126,3 +126,38 @@ func TestRepositorioTutorPostgres(t *testing.T) {
 		t.Fatalf("id inválido: %v", err)
 	}
 }
+
+// Con una sola conexión en el pool, la lista de pendientes debe terminar aunque cada
+// expediente tenga documentos (antes se pedían con el cursor abierto).
+func TestPendientesNoRetieneDosConexiones(t *testing.T) {
+	db := baseTutorPrueba(t)
+	ctx := context.Background()
+	var tutorID string
+	if err := db.QueryRowContext(ctx, `INSERT INTO usuarios (email, nombre_uso, clave_hash, rol_id)
+		VALUES ('tutor.pool@example.test', 'Tutor Pool', 'hash', 3) RETURNING id`).Scan(&tutorID); err != nil {
+		t.Fatal(err)
+	}
+	repositorio := RepositorioPostgres{DB: db}
+	expediente := &Expediente{
+		TutorID: tutorID, Presentacion: "Presentación", Cursos: "Álgebra",
+		Experiencia: "Experiencia docente", Estado: EstadoPendiente, PresentadoEn: time.Now().UTC(),
+		Documentos: []Documento{{
+			ID: "33333333-3333-4333-8333-333333333333", Nombre: "carta.pdf",
+			Tipo: "application/pdf", Tamano: 10,
+		}},
+	}
+	if _, err := repositorio.GuardarYReemplazar(ctx, expediente); err != nil {
+		t.Fatalf("guardar expediente: %v", err)
+	}
+
+	db.SetMaxOpenConns(1)
+	conLimite, cancelar := context.WithTimeout(ctx, 5*time.Second)
+	defer cancelar()
+	pendientes, err := repositorio.Pendientes(conLimite, "")
+	if err != nil {
+		t.Fatalf("Pendientes con una conexión: %v", err)
+	}
+	if len(pendientes) != 1 || len(pendientes[0].Documentos) != 1 {
+		t.Fatalf("pendientes inesperados: %+v", pendientes)
+	}
+}
