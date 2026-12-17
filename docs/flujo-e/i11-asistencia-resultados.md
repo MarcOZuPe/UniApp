@@ -95,5 +95,6 @@ cd frontend && npm test && npm run build
 - Reporte PDF/CSV: **I18**.
 - Reportar la ausencia de otra persona: I11 no lo especifica, y no se amplían permisos.
 - **Sesión de demostración:** `sesion-i05-demo` se siembra una sola vez, al día siguiente del primer
-  arranque. Pasado su plazo ya no admite declaraciones; para volver a demostrarlas hay que sembrar una
+  arranque, junto con su propia reserva (`slot-i05-demo`), porque `reserva_id` es UUID con FK a
+  `reservas`. Pasado su plazo ya no admite declaraciones; para volver a demostrarlas hay que sembrar una
   sesión nueva.
