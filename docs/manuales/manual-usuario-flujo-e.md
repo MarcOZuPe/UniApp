@@ -111,6 +111,7 @@ El reporte:
 | *Podrás proponer los minutos cuando termine la sesión.* | La sesión aún no termina | Esperar a la hora de fin |
 | *Solo se pueden proponer si tutor y escolar declararon asistencia.* | Falta una declaración o hubo ausencia | Pedir al escolar que declare su asistencia |
 | *Disputa registrada. Los minutos quedan congelados.* | Hay una disputa abierta | Coordinación debe resolverla |
+| *la reserva de la sesion esta cancelada; sus minutos suman cero* | La reserva de esa tutoría se canceló | Nada: sus minutos quedan *Anulado por cancelación (suma 0)* |
 | *No hay minutos pendientes de revisión.* | La bandeja de coordinación está vacía | Nada que hacer |
 | *Aún no se ha descargado ningún reporte.* | No hay constancias todavía | Descargar un reporte |
 | *Sesión no disponible* | La sesión no existe o no eres participante | Volver al inicio y abrirla desde la agenda |
