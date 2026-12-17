@@ -47,11 +47,13 @@ type EstadoReservas interface {
 }
 ```
 
-- **Hoy:** lo responde `CancelacionesFijas` (`adapters/repositories/memory/sesion/minutos.go`). En
-  producción no hay cancelaciones, salvo que se defina `I17_CANCELACIONES_FIXTURE` apuntando a
-  `backend/fixtures/sesion-cancelaciones.json` (datos sintéticos).
-- **Cuando exista I16 (Jhon):** se agrega un adaptador que consulte el estado real de la reserva y solo
-  cambia `estadoReservasI17()` en `backend/cmd/api/minutos.go`. Las reglas de I17 no se tocan.
+- **Por defecto:** lo responde `EstadoReservasPostgres`
+  (`adapters/repositories/postgres/sesion/estado_reservas.go`), que lee `reservas.estado`. El flujo D
+  lo pone en `cancelada` al cancelar (I16, migración 021). Solo lee: el flujo E no escribe en tablas
+  del flujo D. Lo usan los minutos y el reporte (I18), con una sola consulta por lote.
+- **Solo para pruebas sin base:** si se define `I17_CANCELACIONES_FIXTURE` apuntando a
+  `backend/fixtures/sesion-cancelaciones.json`, se usa `CancelacionesFijas` (datos sintéticos).
+- La elección está en `estadoReservasI17()` (`backend/cmd/api/minutos.go`). Las reglas de I17 no cambiaron.
 
 ## Alcance de la entrega
 
@@ -84,4 +86,3 @@ type EstadoReservas interface {
 
 - **Enlace en el panel de coordinación** (`Coordinacion.jsx`, flujo A/B de Víctor) hacia
   `/coordinacion/minutos`: queda a criterio de su dueño para no editar su vista.
-- **Adaptador real de cancelaciones** cuando se integre I16.
