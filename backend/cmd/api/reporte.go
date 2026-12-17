@@ -73,7 +73,7 @@ func construirManejadorConReporte(
 	if err != nil {
 		registro.Fatalf(mensajeErrorI18, err)
 	}
-	reservas, err := estadoReservasI17()
+	reservas, err := estadoReservasI17(baseDatos)
 	if err != nil {
 		registro.Fatalf(mensajeErrorI18, err)
 	}

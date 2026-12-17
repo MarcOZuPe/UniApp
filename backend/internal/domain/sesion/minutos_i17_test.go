@@ -176,6 +176,10 @@ func TestI17ReglasDeDisputa(t *testing.T) {
 	esperarErrorI17(t, r.Disputar("escolar-001", "", ahora), ErrMotivoInvalido)
 	esperarErrorI17(t, r.Disputar("escolar-001", "x", r.FinSesion().Add(PlazoResultado+time.Second)), ErrFueraDePlazo)
 
+	if r.Resuelto() {
+		t.Fatal("un registro propuesto no esta resuelto")
+	}
+
 	// Un ajuste a la baja si lo puede disputar el tutor.
 	if err := r.Ajustar(coordinadorI17, 30, "Asistencia parcial", ahora); err != nil {
 		t.Fatal(err)
@@ -189,7 +193,10 @@ func TestI17ReglasDeDisputa(t *testing.T) {
 	if err := r.Resolver(coordinadorI17, 45, "Se acuerda 45", ahora); err != nil {
 		t.Fatal(err)
 	}
-	// La resolucion es final.
+	// La resolucion es final y la vista lo expone para ocultar la disputa.
+	if !r.Resuelto() {
+		t.Fatal("tras resolver, el registro debe quedar resuelto")
+	}
 	esperarErrorI17(t, r.Disputar("escolar-001", "otra vez", ahora), ErrDisputaNoPermitida)
 	esperarErrorI17(t, r.Disputar("tutor-001", "otra vez", ahora), ErrDisputaNoPermitida)
 	esperarErrorI17(t, r.Resolver(coordinadorI17, 50, "x", ahora), ErrTransicionMinutos)

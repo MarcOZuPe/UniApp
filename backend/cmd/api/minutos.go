@@ -16,12 +16,12 @@ import (
 )
 
 // estadoReservasI17 elige el adaptador del puerto EstadoReservas.
-// Hoy: fixture sintetico opcional (I17_CANCELACIONES_FIXTURE). Cuando el
-// flujo D publique la cancelacion (I16), solo cambia esta funcion.
-func estadoReservasI17() (modeloSesion.EstadoReservas, error) {
+// Por defecto lee reservas.estado, que el flujo D actualiza al cancelar (I16).
+// I17_CANCELACIONES_FIXTURE queda solo para pruebas sin base de datos.
+func estadoReservasI17(baseDatos *sql.DB) (modeloSesion.EstadoReservas, error) {
 	ruta := os.Getenv("I17_CANCELACIONES_FIXTURE")
 	if ruta == "" {
-		return sesionMemoria.NuevasCancelacionesFijas(), nil
+		return sesionRepo.EstadoReservasPostgres{DB: baseDatos}, nil
 	}
 	cancelaciones, err := sesionMemoria.CargarCancelacionesFixture(ruta)
 	if err != nil {
@@ -38,7 +38,7 @@ func construirManejadorConMinutos(
 	configuracion config.Config,
 	baseDatos *sql.DB,
 ) http.Handler {
-	reservas, err := estadoReservasI17()
+	reservas, err := estadoReservasI17(baseDatos)
 	if err != nil {
 		registro.Fatalf("I17: %v", err)
 	}

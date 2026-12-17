@@ -18,6 +18,8 @@ type MinutosJSON struct {
 	Verificados  *int      `json:"minutos_verificados"`
 	Computables  int       `json:"minutos_computables"`
 	DisputadoPor string    `json:"disputado_por,omitempty"`
+	// Resuelto avisa que una resolucion fijo el valor y ya no admite disputas.
+	Resuelto bool `json:"resuelto"`
 }
 
 // EntradaAuditoriaJSON es la vista de una entrada de auditoria de minutos.
@@ -42,6 +44,7 @@ func PresentarMinutos(r *modelo.RegistroMinutos) MinutosJSON {
 		Verificados:  puntero(r.MinutosVerificados()),
 		Computables:  r.MinutosComputables(),
 		DisputadoPor: r.DisputadoPor(),
+		Resuelto:     r.Resuelto(),
 	}
 }
 

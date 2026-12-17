@@ -69,6 +69,8 @@ Si el escolar no está de acuerdo con lo propuesto o lo verificado, o el tutor c
 al que propuso, escribe el **Motivo de la disputa** y pulsa **Disputar minutos**. Aparece *"Disputa registrada. Los
 minutos quedan congelados."* Mientras dure la disputa, la sesión suma 0.
 
+La resolución de coordinación es final: después de ella ya no aparece **Disputar minutos** para nadie.
+
 ## 6. Verificar los minutos (coordinación)
 
 En el menú de coordinación, **Verificar minutos** abre la *Revisión de minutos*: una bandeja con los
@@ -109,6 +111,7 @@ El reporte:
 | *Podrás proponer los minutos cuando termine la sesión.* | La sesión aún no termina | Esperar a la hora de fin |
 | *Solo se pueden proponer si tutor y escolar declararon asistencia.* | Falta una declaración o hubo ausencia | Pedir al escolar que declare su asistencia |
 | *Disputa registrada. Los minutos quedan congelados.* | Hay una disputa abierta | Coordinación debe resolverla |
+| *la reserva de la sesion esta cancelada; sus minutos suman cero* | La reserva de esa tutoría se canceló | Nada: sus minutos quedan *Anulado por cancelación (suma 0)* |
 | *No hay minutos pendientes de revisión.* | La bandeja de coordinación está vacía | Nada que hacer |
 | *Aún no se ha descargado ningún reporte.* | No hay constancias todavía | Descargar un reporte |
 | *Sesión no disponible* | La sesión no existe o no eres participante | Volver al inicio y abrirla desde la agenda |

@@ -7,6 +7,7 @@ import (
 	"testing"
 	"time"
 
+	sesionRepo "uniapp/internal/adapters/repositories/postgres/sesion"
 	"uniapp/internal/infrastructure/config"
 )
 
@@ -59,20 +60,23 @@ func TestAnticipacionRecordatorio(t *testing.T) {
 
 func TestEstadoReservasI17(t *testing.T) {
 	t.Setenv("I17_CANCELACIONES_FIXTURE", "")
-	estado, err := estadoReservasI17()
-	if err != nil || estado == nil {
-		t.Fatalf("estado por defecto inesperado: %v %v", estado, err)
+	estado, err := estadoReservasI17(nil)
+	if err != nil {
+		t.Fatalf("estado por defecto inesperado: %v", err)
+	}
+	if _, ok := estado.(sesionRepo.EstadoReservasPostgres); !ok {
+		t.Fatalf("sin fixture debe leer reservas.estado en Postgres, obtuvo %T", estado)
 	}
 	ruta := filepath.Join(t.TempDir(), "cancelaciones.json")
 	if err := os.WriteFile(ruta, []byte(`{"reservas_canceladas":["r-1"]}`), 0600); err != nil {
 		t.Fatal(err)
 	}
 	t.Setenv("I17_CANCELACIONES_FIXTURE", ruta)
-	if _, err := estadoReservasI17(); err != nil {
+	if _, err := estadoReservasI17(nil); err != nil {
 		t.Fatalf("fixture válido falló: %v", err)
 	}
 	t.Setenv("I17_CANCELACIONES_FIXTURE", "/ruta/inexistente")
-	if _, err := estadoReservasI17(); err == nil {
+	if _, err := estadoReservasI17(nil); err == nil {
 		t.Fatal("un fixture inexistente debe fallar")
 	}
 }

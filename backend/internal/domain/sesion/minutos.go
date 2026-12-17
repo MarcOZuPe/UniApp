@@ -299,6 +299,12 @@ func (r *RegistroMinutos) Clonar() *RegistroMinutos {
 	return &copia
 }
 
+// Resuelto indica si el valor vigente salio de resolver una disputa. Esa
+// resolucion es final, asi que nadie puede volver a disputarlo.
+func (r *RegistroMinutos) Resuelto() bool {
+	return r.fueResuelto()
+}
+
 // fueResuelto indica si la ultima accion que fijo el valor fue una resolucion.
 // Un ajuste posterior vuelve a habilitar la disputa sobre el nuevo valor.
 func (r *RegistroMinutos) fueResuelto() bool {
