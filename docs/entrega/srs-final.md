@@ -88,6 +88,7 @@ el issue, la prueba y el estado real al corte.
 | RNF-06 | Privacidad: documentos y datos de menores no expuestos | Almacenamiento privado (I02), seudónimos (I18), visibilidad de incidentes (I13) |
 | RNF-07 | Integración continua y arranque reproducible | CI (gofmt, vet, pruebas con Postgres, Vitest), Docker Compose y recorridos E04, E05 y E07 |
 | RNF-08 | Trazabilidad y auditoría | Outbox (I10), auditoría de solo inserción (I14, I17) y constancias inmutables (I18, I23) |
+| RNF-09 | Calidad medida: cobertura y análisis estático | SonarCloud: Quality Gate aprobado, 0 bugs, 0 vulnerabilidades, 0 code smells, 83.0 % de cobertura (17/12/2026); detalle en `docs/cobertura-y-sonar.md` |
 
 ## 6. Reglas de negocio principales
 

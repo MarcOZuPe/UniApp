@@ -11,6 +11,7 @@ los issues del Sprint 4 (I19 a I23 y E06), de los que depende.
 | [`guion-exposicion-final.md`](guion-exposicion-final.md) | Bloques, tiempos, recorrido de la demo y preguntas probables |
 | [`informe-grupal.md`](informe-grupal.md) | Organización, sprints, números del repositorio, pendientes y lecciones |
 | [`reportes-individuales/`](reportes-individuales/) | Marco (completo); Víctor y Jhon (con sus datos de GitHub, los completan ellos); integrantes retirados |
+| [`documentos/`](documentos/) | Manual de usuario (PDF y Word), manual de instalación, matriz de trazabilidad, casos de uso e historias, casos de prueba y de éxito, requisitos RF y RNF y pruebas de estrés |
 
 ## Cómo levantar la demo
 
