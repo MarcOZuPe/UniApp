@@ -3,9 +3,7 @@ package sesion
 import (
 	"context"
 	"database/sql"
-	"errors"
 	"fmt"
-	"github.com/lib/pq"
 	"time"
 )
 
@@ -29,11 +27,7 @@ func (r RepositorioPostgres) ReportarAusencia(ctx context.Context, sesionID stri
         (sesion_id, usuario_id, rol, reportada_en) VALUES ($1, $2, $3, $4)`,
 		sesionID, nueva.UsuarioID(), string(nueva.Rol()), nueva.ReportadaEn())
 	if err != nil {
-		var pg *pq.Error
-		if errors.As(err, &pg) && pg.Code == "23505" {
-			return Ausencia{}, ErrAusenciaDuplicada
-		}
-		return Ausencia{}, err
+		return Ausencia{}, siDuplicado(err, ErrAusenciaDuplicada)
 	}
 	if err := tx.Commit(); err != nil {
 		return Ausencia{}, err

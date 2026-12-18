@@ -5,7 +5,6 @@ import (
 	"io"
 	"net/http"
 
-	ctrlAcceso "uniapp/internal/adapters/http/acceso"
 	vista "uniapp/internal/adapters/presentation/acceso"
 	modelo "uniapp/internal/application/sesion"
 )
@@ -19,11 +18,8 @@ type solicitudResultado struct {
 // registrarResultado permite al tutor autenticado registrar el resultado.
 // El autor y la fecha los fija el servidor, nunca el cliente.
 func (controlador *Controlador) registrarResultado(response http.ResponseWriter, request *http.Request) {
-	usuario := ctrlAcceso.UsuarioDe(request.Context())
-	if usuario == nil {
-		responderError(response, detalleErrorHTTP{
-			estado: http.StatusUnauthorized, codigo: "no_autenticado", mensaje: "Debes iniciar sesion.",
-		})
+	usuario, ok := exigirUsuario(response, request)
+	if !ok {
 		return
 	}
 

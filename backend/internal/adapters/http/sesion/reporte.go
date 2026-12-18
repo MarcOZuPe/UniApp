@@ -17,6 +17,8 @@ import (
 // formatoFechaReporte es el formato de desde/hasta en la consulta (dias de Lima).
 const formatoFechaReporte = "2006-01-02"
 
+const mensajeFormatoReporte = "El formato debe ser csv o pdf."
+
 // ServicioReporte son los casos de uso de I18 que usa el controlador.
 type ServicioReporte interface {
 	Generar(ctx context.Context, filtro modelo.FiltroReporte, coordinadorID string, ahora time.Time) (*modelo.Reporte, error)
@@ -55,31 +57,10 @@ func (c *ControladorReporte) descargar(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	consulta := r.URL.Query()
-	for clave, valores := range consulta {
-		if !parametrosReporte[clave] || len(valores) != 1 {
-			invalidaReporte(w, "solicitud_invalida", "Parametros admitidos: desde, hasta, formato y tutor_id (una vez cada uno).")
-			return
-		}
-	}
-	formato, err := modelo.ValidarFormatoReporte(consulta.Get("formato"))
-	if err != nil {
-		invalidaReporte(w, "formato_invalido", "El formato debe ser csv o pdf.")
+	filtro, formato, ok := leerSolicitudReporte(w, r)
+	if !ok {
 		return
 	}
-	desde, errDesde := time.ParseInLocation(formatoFechaReporte, consulta.Get("desde"), vista.ZonaLima)
-	hasta, errHasta := time.ParseInLocation(formatoFechaReporte, consulta.Get("hasta"), vista.ZonaLima)
-	if errDesde != nil || errHasta != nil {
-		invalidaReporte(w, "fecha_invalida", "Indica desde y hasta con el formato AAAA-MM-DD.")
-		return
-	}
-	// "hasta" es un dia inclusivo: el filtro llega hasta el inicio del dia siguiente.
-	filtro, err := modelo.NuevoFiltroReporte(desde, hasta.AddDate(0, 0, 1), consulta.Get("tutor_id"))
-	if err != nil {
-		responderErrorReporte(w, err)
-		return
-	}
-
 	reporte, err := c.servicio.Generar(r.Context(), filtro, usuario.ID, c.reloj().UTC())
 	if err != nil {
 		responderErrorReporte(w, err)
@@ -96,7 +77,42 @@ func (c *ControladorReporte) descargar(w http.ResponseWriter, r *http.Request) {
 		responderErrorReporte(w, err)
 		return
 	}
+	escribirCabecerasReporte(w, reporte, formato, constancia)
+	w.WriteHeader(http.StatusOK)
+	_, _ = w.Write(contenido)
+}
 
+// leerSolicitudReporte valida la consulta y arma el filtro. Si algo falla ya
+// respondio el error y devuelve ok=false.
+func leerSolicitudReporte(w http.ResponseWriter, r *http.Request) (modelo.FiltroReporte, modelo.FormatoReporte, bool) {
+	consulta := r.URL.Query()
+	for clave, valores := range consulta {
+		if !parametrosReporte[clave] || len(valores) != 1 {
+			invalidaReporte(w, "solicitud_invalida", "Parametros admitidos: desde, hasta, formato y tutor_id (una vez cada uno).")
+			return modelo.FiltroReporte{}, "", false
+		}
+	}
+	formato, err := modelo.ValidarFormatoReporte(consulta.Get("formato"))
+	if err != nil {
+		invalidaReporte(w, "formato_invalido", mensajeFormatoReporte)
+		return modelo.FiltroReporte{}, "", false
+	}
+	desde, errDesde := time.ParseInLocation(formatoFechaReporte, consulta.Get("desde"), vista.ZonaLima)
+	hasta, errHasta := time.ParseInLocation(formatoFechaReporte, consulta.Get("hasta"), vista.ZonaLima)
+	if errDesde != nil || errHasta != nil {
+		invalidaReporte(w, "fecha_invalida", "Indica desde y hasta con el formato AAAA-MM-DD.")
+		return modelo.FiltroReporte{}, "", false
+	}
+	// "hasta" es un dia inclusivo: el filtro llega hasta el inicio del dia siguiente.
+	filtro, err := modelo.NuevoFiltroReporte(desde, hasta.AddDate(0, 0, 1), consulta.Get("tutor_id"))
+	if err != nil {
+		responderErrorReporte(w, err)
+		return modelo.FiltroReporte{}, "", false
+	}
+	return filtro, formato, true
+}
+
+func escribirCabecerasReporte(w http.ResponseWriter, reporte *modelo.Reporte, formato modelo.FormatoReporte, constancia modelo.RegistroReporte) {
 	cabeceras := w.Header()
 	cabeceras.Set("Content-Type", vista.TipoContenidoReporte(formato))
 	cabeceras.Set("Content-Disposition", fmt.Sprintf(`attachment; filename="%s"`, vista.NombreArchivoReporte(reporte, formato)))
@@ -104,8 +120,6 @@ func (c *ControladorReporte) descargar(w http.ResponseWriter, r *http.Request) {
 	cabeceras.Set("X-Content-Type-Options", "nosniff")
 	cabeceras.Set("X-Reporte-Id", constancia.ID)
 	cabeceras.Set("X-Reporte-Sha256", constancia.SHA256)
-	w.WriteHeader(http.StatusOK)
-	_, _ = w.Write(contenido)
 }
 
 func (c *ControladorReporte) registro(w http.ResponseWriter, r *http.Request) {
@@ -127,7 +141,7 @@ func responderErrorReporte(w http.ResponseWriter, err error) {
 		responderError(w, detalleErrorHTTP{estado: http.StatusUnprocessableEntity, codigo: "periodo_invalido",
 			mensaje: fmt.Sprintf("El periodo debe tener desde anterior o igual a hasta y abarcar como maximo %d dias.", modelo.MaxDiasReporte)})
 	case errors.Is(err, modelo.ErrFormatoReporteInvalido):
-		invalidaReporte(w, "formato_invalido", "El formato debe ser csv o pdf.")
+		invalidaReporte(w, "formato_invalido", mensajeFormatoReporte)
 	default:
 		responderError(w, detalleErrorHTTP{estado: http.StatusInternalServerError, codigo: "error_interno", mensaje: "No se pudo generar el reporte."})
 	}

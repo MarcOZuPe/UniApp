@@ -5,7 +5,6 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
-	"github.com/lib/pq"
 	"time"
 )
 
@@ -27,11 +26,7 @@ func (r RepositorioPostgres) RegistrarResultado(ctx context.Context, sesionID, u
         (sesion_id, usuario_id, resumen, registrado_en) VALUES ($1, $2, $3, $4)`,
 		sesionID, nuevo.UsuarioID(), nuevo.Resumen(), nuevo.RegistradoEn())
 	if err != nil {
-		var pg *pq.Error
-		if errors.As(err, &pg) && pg.Code == "23505" {
-			return Resultado{}, ErrResultadoDuplicado
-		}
-		return Resultado{}, err
+		return Resultado{}, siDuplicado(err, ErrResultadoDuplicado)
 	}
 	if err := tx.Commit(); err != nil {
 		return Resultado{}, err
