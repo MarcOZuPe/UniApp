@@ -66,6 +66,9 @@ func main() {
 	iniciarOutbox(ctx, baseDatos, configuracion, registro)
 
 	servicio := construirServicio(ctx, registro, configuracion, baseDatos)
+	if err := asegurarAdministradorInicial(ctx, registro, servicio, configuracion); err != nil {
+		registro.Fatalf("administrador inicial: %v", err)
+	}
 	go limpiarRegistrosVencidosPeriodicamente(ctx, registro, servicio)
 
 	if configuracion.SembrarSintetico {

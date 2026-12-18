@@ -9,6 +9,7 @@ type RepositorioUsuarios interface {
 	CrearUsuario(ctx context.Context, usuario *Usuario) (*Usuario, error)
 	UsuarioPorEmail(ctx context.Context, email string) (*Usuario, error)
 	UsuarioPorID(ctx context.Context, usuarioID string) (*Usuario, error)
+	ExisteAdministrador(ctx context.Context) (bool, error)
 	UsuariosActivosPorRol(ctx context.Context, rol Rol, facultadID string) ([]*Usuario, error)
 	DesactivarUsuario(ctx context.Context, usuarioID string) error
 	MarcarCorreoConfirmado(ctx context.Context, usuarioID string) error

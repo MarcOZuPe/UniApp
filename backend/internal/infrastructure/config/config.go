@@ -13,22 +13,24 @@ const claveSesionPorDefecto = "uniapp-dev-session-secret-no-usar-en-produccion"
 type SMTP struct{ Host, Puerto, Usuario, Clave, Remitente string }
 
 type Config struct {
-	Puerto               string
-	PuertoSwagger        string
-	DatabaseURL          string
-	OrigenFrontend       string
-	OrigenesFrontend     []string
-	Entorno              string
-	CookieSegura         bool
-	DominiosTutor        string
-	SembrarSintetico     bool
-	ClaveSemilla         string
-	ClaveSesion          string
-	DirectorioDocumentos string
-	DirectorioAdjuntos   string
-	DirectorioIncidentes string
-	AnalisisAdjuntos     string
-	SMTP                 SMTP
+	Puerto                    string
+	PuertoSwagger             string
+	DatabaseURL               string
+	OrigenFrontend            string
+	OrigenesFrontend          []string
+	Entorno                   string
+	CookieSegura              bool
+	DominiosTutor             string
+	SembrarSintetico          bool
+	ClaveSemilla              string
+	ClaveSesion               string
+	EmailAdministrador        string
+	ClaveAdministradorInicial string
+	DirectorioDocumentos      string
+	DirectorioAdjuntos        string
+	DirectorioIncidentes      string
+	AnalisisAdjuntos          string
+	SMTP                      SMTP
 }
 
 func (c Config) EnProduccion() bool {
@@ -157,6 +159,12 @@ func Cargar() (Config, error) {
 	if configuracion.SembrarSintetico && configuracion.ClaveSemilla == "" {
 		return configuracion, fmt.Errorf("SEED_PASSWORD es obligatoria con SEED_SYNTHETIC=true")
 	}
+	claveAdministrador, err := variableSecreta("ADMIN_INITIAL_PASSWORD")
+	if err != nil {
+		return configuracion, err
+	}
+	configuracion.EmailAdministrador = strings.ToLower(strings.TrimSpace(os.Getenv("ADMIN_EMAIL")))
+	configuracion.ClaveAdministradorInicial = claveAdministrador
 	if err := validarOrigenes(origenes, configuracion.EnProduccion()); err != nil {
 		return configuracion, err
 	}
