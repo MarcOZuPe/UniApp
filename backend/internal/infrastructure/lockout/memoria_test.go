@@ -40,6 +40,36 @@ func TestMemoriaPorIPBloqueaTrasMaximoDeFallos(t *testing.T) {
 	if bloqueada, _ := memoria.EstaBloqueado(ctx, ip); bloqueada {
 		t.Fatal("la IP no debe seguir bloqueada al vencer la ventana")
 	}
+	_ = memoria.RegistrarFallo(ctx, ip)
+	if bloqueada, _ := memoria.EstaBloqueado(ctx, ip); bloqueada {
+		t.Fatal("un fallo nuevo tras vencer la ventana no debe bloquear de inmediato")
+	}
+}
+
+func TestMemoriaConstructoresYLimpieza(t *testing.T) {
+	ctx := context.Background()
+	memoria := NuevaMemoria()
+	if err := memoria.RegistrarFallo(ctx, "limpiar@example.test"); err != nil {
+		t.Fatal(err)
+	}
+	if err := memoria.LimpiarFallos(ctx, "limpiar@example.test"); err != nil {
+		t.Fatal(err)
+	}
+	if bloqueada, _ := memoria.EstaBloqueado(ctx, "limpiar@example.test"); bloqueada {
+		t.Fatal("LimpiarFallos debe eliminar el bloqueo")
+	}
+
+	porIP := NuevaMemoriaPorIP()
+	if porIP == nil || porIP.maxFallos != maxFallosPorIP || porIP.ventanaBloqueo != ventanaBloqueoPorIP {
+		t.Fatalf("configuración por IP inesperada: %+v", porIP)
+	}
+	porDefecto := nuevaMemoria(nil, 0, 0)
+	if porDefecto.ahora == nil || porDefecto.maxFallos != maxFallosPorIP || porDefecto.ventanaBloqueo != ventanaBloqueo {
+		t.Fatalf("valores por defecto inesperados: %+v", porDefecto)
+	}
+	if !porDefecto.conteoVencidoCon(nil, inicioLockout) {
+		t.Fatal("un registro nulo debe considerarse vencido")
+	}
 }
 
 func TestMemoriaLimpiaEntradasVencidas(t *testing.T) {
