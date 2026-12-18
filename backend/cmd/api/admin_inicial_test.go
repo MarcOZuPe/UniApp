@@ -37,6 +37,15 @@ func TestAsegurarAdministradorInicialPorEntorno(t *testing.T) {
 		t.Fatalf("en desarrollo no debe ser fatal: %v", err)
 	}
 
+	// Con credenciales inválidas se reporta el error de creación.
+	if err := asegurarAdministradorInicial(ctx, registro, servicio, config.Config{
+		Entorno:                   "prod",
+		EmailAdministrador:        "admin@example.test",
+		ClaveAdministradorInicial: "corta",
+	}); err == nil {
+		t.Fatal("una contraseña inválida debe hacer fallar el bootstrap")
+	}
+
 	// Con variables válidas se crea una sola vez.
 	cfg := config.Config{
 		Entorno:                   "prod",

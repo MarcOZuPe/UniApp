@@ -6,6 +6,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	memoria "uniapp/internal/adapters/repositories/memory/acceso"
 )
 
 func TestAsegurarAdministradorInicialCreaSoloSiNoExiste(t *testing.T) {
@@ -63,6 +65,26 @@ func TestAsegurarAdministradorInicialCreaSoloSiNoExiste(t *testing.T) {
 		Email: "admin@example.test", Clave: clavePrueba,
 	}); err != nil {
 		t.Fatalf("la contraseña original debe seguir funcionando: %v", err)
+	}
+}
+
+type repositorioConFalloExisteAdministrador struct {
+	*memoria.RepositorioMemoria
+	fallo error
+}
+
+func (repositorio repositorioConFalloExisteAdministrador) ExisteAdministrador(context.Context) (bool, error) {
+	return false, repositorio.fallo
+}
+
+func TestAsegurarAdministradorInicialPropagaErrorDeRepositorio(t *testing.T) {
+	fallo := errors.New("postgres no disponible")
+	servicio, _ := servicioPrueba(t, repositorioConFalloExisteAdministrador{
+		RepositorioMemoria: nuevoRepositorioPrueba(),
+		fallo:              fallo,
+	}, time.Now)
+	if _, err := servicio.AsegurarAdministradorInicial(context.Background(), "admin@example.test", clavePrueba); !errors.Is(err, fallo) {
+		t.Fatalf("se esperaba propagar el error del repositorio: %v", err)
 	}
 }
 

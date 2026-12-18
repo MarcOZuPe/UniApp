@@ -66,6 +66,12 @@ func TestCargaAdministradorInicialDesdeEntornoYArchivo(t *testing.T) {
 	if configuracion.ClaveAdministradorInicial != "Clave-Desde-Archivo-2026!" {
 		t.Fatalf("clave desde archivo inesperada: %q", configuracion.ClaveAdministradorInicial)
 	}
+
+	entornoMinimo(t)
+	t.Setenv("ADMIN_INITIAL_PASSWORD_FILE", filepath.Join(t.TempDir(), "no-existe.txt"))
+	if _, err := Cargar(); err == nil {
+		t.Fatal("un ADMIN_INITIAL_PASSWORD_FILE inexistente debe reportar error")
+	}
 }
 
 // F-23: un booleano de entorno inválido no debe convertirse silenciosamente en false.
