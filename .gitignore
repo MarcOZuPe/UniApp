@@ -25,3 +25,6 @@ coverage.out
 
 # Respaldos de la base (I23): contienen datos personales
 respaldos/
+
+# temporales de Word
+~$*
