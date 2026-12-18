@@ -208,13 +208,24 @@ func (r RepositorioPostgres) PorEscolar(ctx context.Context, escolarID string) (
 		if err != nil {
 			return nil, err
 		}
-		reserva.Adjuntos, err = r.AdjuntosDe(ctx, reserva.ID)
+		reservas = append(reservas, *reserva)
+	}
+	if err := filas.Err(); err != nil {
+		return nil, err
+	}
+	// Se cierra el cursor antes de leer los adjuntos: si no, cada agenda retiene una
+	// conexión mientras pide otra y, con el pool lleno, las peticiones se bloquean entre sí.
+	if err := filas.Close(); err != nil {
+		return nil, err
+	}
+	for i := range reservas {
+		adjuntos, err := r.AdjuntosDe(ctx, reservas[i].ID)
 		if err != nil {
 			return nil, err
 		}
-		reservas = append(reservas, *reserva)
+		reservas[i].Adjuntos = adjuntos
 	}
-	return reservas, filas.Err()
+	return reservas, nil
 }
 
 func (r RepositorioPostgres) PorTutor(ctx context.Context, tutorID string) ([]Reserva, error) {

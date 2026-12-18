@@ -159,3 +159,28 @@ func TestDesignLogoutDeberiaInvalidarElToken(t *testing.T) {
 		t.Fatal("D-01: el token sigue siendo válido después de cerrar sesión; un token robado no se revoca")
 	}
 }
+
+// Dos ingresos del mismo usuario en el mismo segundo deben dar tokens distintos: el hash del
+// token es la clave primaria de la tabla sesiones y un duplicado terminaba en error 500.
+func TestTokenSesionEsDistintoEnCadaIngreso(t *testing.T) {
+	firmador := NuevoFirmadorSesion("clave-de-prueba-suficientemente-larga")
+	usuario := &Usuario{ID: "u-1", ClaveHash: "hash-de-clave"}
+	expira := time.Now().UTC().Add(time.Hour)
+
+	primero, err := firmador.Firmar(usuario, expira)
+	if err != nil {
+		t.Fatal(err)
+	}
+	segundo, err := firmador.Firmar(usuario, expira)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if primero == segundo {
+		t.Fatal("dos ingresos con la misma expiración no deben producir el mismo token")
+	}
+	for _, token := range []string{primero, segundo} {
+		if _, err := firmador.Verificar(token, time.Now().UTC()); err != nil {
+			t.Fatalf("token válido rechazado: %v", err)
+		}
+	}
+}

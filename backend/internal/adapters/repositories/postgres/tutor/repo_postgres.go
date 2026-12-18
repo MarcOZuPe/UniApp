@@ -120,13 +120,24 @@ func (r RepositorioPostgres) listarPorEstado(
 		if err != nil {
 			return nil, err
 		}
-		expediente.Documentos, err = r.documentosDe(ctx, expediente.TutorID)
+		resultado = append(resultado, *expediente)
+	}
+	if err := filas.Err(); err != nil {
+		return nil, err
+	}
+	// Igual que la agenda: los documentos se piden con el cursor ya cerrado para no
+	// retener dos conexiones por petición.
+	if err := filas.Close(); err != nil {
+		return nil, err
+	}
+	for i := range resultado {
+		documentos, err := r.documentosDe(ctx, resultado[i].TutorID)
 		if err != nil {
 			return nil, err
 		}
-		resultado = append(resultado, *expediente)
+		resultado[i].Documentos = documentos
 	}
-	return resultado, filas.Err()
+	return resultado, nil
 }
 
 func (r RepositorioPostgres) Revisar(ctx context.Context, expediente *Expediente) error {

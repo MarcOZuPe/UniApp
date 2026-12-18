@@ -2,6 +2,7 @@ package acceso
 
 import (
 	"crypto/hmac"
+	"crypto/rand"
 	"crypto/sha256"
 	"encoding/base64"
 	"encoding/hex"
@@ -33,6 +34,9 @@ type cargaSesion struct {
 	UsuarioID   string `json:"sub"`
 	HuellaClave string `json:"cv"`
 	ExpiraEn    int64  `json:"exp"`
+	// Unico hace distinto cada token aunque el mismo usuario ingrese dos veces en el
+	// mismo segundo; sin él, ambos tokens coinciden y la tabla sesiones rechaza el segundo.
+	Unico string `json:"jti"`
 }
 
 func NuevoFirmadorSesion(clave string) TokensSesion {
@@ -46,10 +50,15 @@ func (firmador firmadorSesion) Firmar(usuario *Usuario, expira time.Time) (strin
 	if usuario == nil || usuario.ID == "" || expira.IsZero() {
 		return "", ErrTokenInvalido
 	}
+	unico := make([]byte, 16)
+	if _, err := rand.Read(unico); err != nil {
+		return "", err
+	}
 	carga, err := json.Marshal(cargaSesion{
 		UsuarioID:   usuario.ID,
 		HuellaClave: huellaClave(usuario.ClaveHash),
 		ExpiraEn:    expira.UTC().Unix(),
+		Unico:       base64.RawURLEncoding.EncodeToString(unico),
 	})
 	if err != nil {
 		return "", err
