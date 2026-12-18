@@ -47,6 +47,18 @@ func baseReservaIntegracion(t *testing.T) *sql.DB {
 	return baseDatos
 }
 
+// proximoMartesALasDiez devuelve un martes a las 10:00 de Lima dentro del horizonte.
+// Evita que la prueba caiga en domingo y que inicio+2h cambie de semana, que es
+// justo lo que mide la cuota por curso.
+func proximoMartesALasDiez(ahora time.Time) time.Time {
+	lima := time.FixedZone("America/Lima", -5*60*60)
+	dia := ahora.Add(72 * time.Hour).In(lima)
+	for dia.Weekday() != time.Tuesday {
+		dia = dia.Add(24 * time.Hour)
+	}
+	return time.Date(dia.Year(), dia.Month(), dia.Day(), 10, 0, 0, 0, lima).UTC()
+}
+
 func TestReservarTransaccionalIntegracion(t *testing.T) {
 	baseDatos := baseReservaIntegracion(t)
 	ctx := context.Background()
@@ -58,7 +70,7 @@ func TestReservarTransaccionalIntegracion(t *testing.T) {
 		t.Fatalf("crear escolar: %v", err)
 	}
 	ahora := time.Now().UTC()
-	inicio := ahora.Add(72 * time.Hour)
+	inicio := proximoMartesALasDiez(ahora)
 	nueva := func(slot, clave, curso string, hora time.Time) *Reserva {
 		return &Reserva{
 			EscolarID: escolarID, TutorID: "tutor-1", TutorNombre: "Tutor Prueba",
