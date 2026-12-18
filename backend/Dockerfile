@@ -26,5 +26,5 @@ ENV SWAGGER_PORT=8081
 EXPOSE 8080
 EXPOSE 8081
 # Sin privilegios: el servidor solo necesita escribir en /app/data (volumen backend_data).
-USER uniapp
+USER 10001:10001
 CMD ["/app/server"]
