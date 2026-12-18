@@ -83,24 +83,25 @@ const (
 )
 
 var (
-	ErrClaveActualIncorrecta   = dominio.ErrClaveActualIncorrecta
-	ErrCoordinadorNoEncontrado = dominio.ErrCoordinadorNoEncontrado
-	ErrCredenciales            = dominio.ErrCredenciales
-	ErrDemasiadosCambiosClave  = dominio.ErrDemasiadosCambiosClave
-	ErrDemasiadosIntentos      = dominio.ErrDemasiadosIntentos
-	ErrEmailEnUso              = dominio.ErrEmailEnUso
-	ErrEscolarNoEncontrado     = dominio.ErrEscolarNoEncontrado
-	ErrEscolarNoValido         = dominio.ErrEscolarNoValido
-	ErrNoAutorizado            = dominio.ErrNoAutorizado
-	ErrNoEncontrado            = dominio.ErrNoEncontrado
-	ErrNoEsApoderado           = dominio.ErrNoEsApoderado
-	ErrNoEsEscolar             = dominio.ErrNoEsEscolar
-	ErrRolNoPermitido          = dominio.ErrRolNoPermitido
-	ErrSinApoderado            = dominio.ErrSinApoderado
-	ErrSolicitudPendiente      = dominio.ErrSolicitudPendiente
-	ErrTokenInvalido           = dominio.ErrTokenInvalido
-	ErrVinculacionAjena        = dominio.ErrVinculacionAjena
-	ErrYaVinculado             = dominio.ErrYaVinculado
+	ErrAdministradorInicialRequerido = dominio.ErrAdministradorInicialRequerido
+	ErrClaveActualIncorrecta         = dominio.ErrClaveActualIncorrecta
+	ErrCoordinadorNoEncontrado       = dominio.ErrCoordinadorNoEncontrado
+	ErrCredenciales                  = dominio.ErrCredenciales
+	ErrDemasiadosCambiosClave        = dominio.ErrDemasiadosCambiosClave
+	ErrDemasiadosIntentos            = dominio.ErrDemasiadosIntentos
+	ErrEmailEnUso                    = dominio.ErrEmailEnUso
+	ErrEscolarNoEncontrado           = dominio.ErrEscolarNoEncontrado
+	ErrEscolarNoValido               = dominio.ErrEscolarNoValido
+	ErrNoAutorizado                  = dominio.ErrNoAutorizado
+	ErrNoEncontrado                  = dominio.ErrNoEncontrado
+	ErrNoEsApoderado                 = dominio.ErrNoEsApoderado
+	ErrNoEsEscolar                   = dominio.ErrNoEsEscolar
+	ErrRolNoPermitido                = dominio.ErrRolNoPermitido
+	ErrSinApoderado                  = dominio.ErrSinApoderado
+	ErrSolicitudPendiente            = dominio.ErrSolicitudPendiente
+	ErrTokenInvalido                 = dominio.ErrTokenInvalido
+	ErrVinculacionAjena              = dominio.ErrVinculacionAjena
+	ErrYaVinculado                   = dominio.ErrYaVinculado
 )
 
 var (

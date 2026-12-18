@@ -26,7 +26,7 @@ func (controlador *SesionControlador) ingreso(response http.ResponseWriter, requ
 		return
 	}
 
-	credenciales := controlador.compilarCredenciales(payload)
+	credenciales := controlador.compilarCredenciales(payload, ipCliente(request))
 	token, usuario, err := controlador.servicio.Sesion.Ingresar(request.Context(), credenciales)
 	if err != nil {
 		controlador.responderError(response, err)
@@ -49,8 +49,8 @@ func (controlador *SesionControlador) yo(response http.ResponseWriter, request *
 	vista.EscribirJSON(response, http.StatusOK, vista.PresentarUsuario(UsuarioDe(request.Context())))
 }
 
-func (controlador *SesionControlador) compilarCredenciales(payload ingresoJSON) modelo.CredencialesIngreso {
-	return modelo.CredencialesIngreso{Email: payload.Email, Clave: payload.Clave}
+func (controlador *SesionControlador) compilarCredenciales(payload ingresoJSON, ip string) modelo.CredencialesIngreso {
+	return modelo.CredencialesIngreso{Email: payload.Email, Clave: payload.Clave, IP: ip}
 }
 
 func (controlador *SesionControlador) renderizarIngreso(response http.ResponseWriter, token string, usuario *modelo.Usuario) {

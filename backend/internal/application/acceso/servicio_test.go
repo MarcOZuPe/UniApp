@@ -21,6 +21,7 @@ func servicioPrueba(t *testing.T, repositorio Repositorio, ahora func() time.Tim
 		Hasher:      hasher,
 		Bus:         bus,
 		Lockout:     lockout.NuevaMemoriaConReloj(ahora),
+		LockoutIP:   lockout.NuevaMemoriaPorIPConReloj(ahora),
 	})
 	servicio.FijarReloj(ahora)
 	return servicio, bus

@@ -33,8 +33,11 @@ services:
       COOKIE_SECURE: ${COOKIE_SECURE:-false}
       SESSION_SECRET: ${SESSION_SECRET:-uniapp-dev-session-secret-no-usar-en-produccion}
       TUTOR_EMAIL_DOMAIN: ${TUTOR_EMAIL_DOMAIN:-uni.edu.pe,uni.pe}
-      SEED_SYNTHETIC: ${SEED_SYNTHETIC:-true}
-      SEED_PASSWORD: ${SEED_PASSWORD:-Dev-Passw0rd!2026}
+      SEED_SYNTHETIC: ${SEED_SYNTHETIC:-false}
+      SEED_PASSWORD: ${SEED_PASSWORD:-}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-}
+      ADMIN_INITIAL_PASSWORD: ${ADMIN_INITIAL_PASSWORD:-}
+      ADMIN_INITIAL_PASSWORD_FILE: ${ADMIN_INITIAL_PASSWORD_FILE:-}
       TUTOR_DOCUMENTS_DIR: /app/data/tutor-documents
       RESERVA_ATTACHMENTS_DIR: /app/data/reserva-adjuntos
       INCIDENT_EVIDENCE_DIR: /app/data/incidente-evidencias

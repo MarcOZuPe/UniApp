@@ -44,6 +44,17 @@ func (repositorio *RepositorioMemoria) UsuarioPorID(_ context.Context, usuarioID
 	return nil, ErrNoEncontrado
 }
 
+func (repositorio *RepositorioMemoria) ExisteAdministrador(_ context.Context) (bool, error) {
+	repositorio.mu.Lock()
+	defer repositorio.mu.Unlock()
+	for _, usuario := range repositorio.usuarios {
+		if usuario.Rol == RolAdministrador {
+			return true, nil
+		}
+	}
+	return false, nil
+}
+
 func (repositorio *RepositorioMemoria) UsuariosActivosPorRol(
 	_ context.Context,
 	rol Rol,

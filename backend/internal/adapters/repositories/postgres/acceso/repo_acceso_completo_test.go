@@ -13,6 +13,19 @@ func TestRepositorioAccesoPostgresCompleto(t *testing.T) {
 	repositorio := RepositorioPostgres{DB: db}
 	ahora := time.Now().UTC()
 
+	if existe, err := repositorio.ExisteAdministrador(ctx); err != nil || existe {
+		t.Fatalf("ExisteAdministrador inicial: %v %v", existe, err)
+	}
+	if _, err := repositorio.CrearUsuario(ctx, &Usuario{
+		Email: "admin.completo@example.test", NombreUso: "Admin", ClaveHash: "hash",
+		Rol: RolAdministrador, EmailConfirmado: true,
+	}); err != nil {
+		t.Fatalf("CrearUsuario admin: %v", err)
+	}
+	if existe, err := repositorio.ExisteAdministrador(ctx); err != nil || !existe {
+		t.Fatalf("ExisteAdministrador tras crear admin: %v %v", existe, err)
+	}
+
 	escolar, err := repositorio.CrearUsuario(ctx, &Usuario{
 		Email: "escolar.completo@example.test", NombreUso: "Escolar", ClaveHash: "hash",
 		Rol: RolEscolar,

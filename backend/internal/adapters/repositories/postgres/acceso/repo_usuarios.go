@@ -46,6 +46,15 @@ func (repositorio RepositorioPostgres) UsuarioPorID(ctx context.Context, usuario
 	return escanearUsuario(repositorio.DB.QueryRowContext(ctx, consultaUsuario+`WHERE u.id = $1`, usuarioID))
 }
 
+func (repositorio RepositorioPostgres) ExisteAdministrador(ctx context.Context) (bool, error) {
+	var existe bool
+	err := repositorio.DB.QueryRowContext(ctx,
+		`SELECT EXISTS(SELECT 1 FROM usuarios WHERE rol_id = $1)`,
+		identificadorPorRol[RolAdministrador],
+	).Scan(&existe)
+	return existe, err
+}
+
 func (repositorio RepositorioPostgres) UsuariosActivosPorRol(
 	ctx context.Context,
 	rol Rol,

@@ -1,6 +1,7 @@
 package acceso
 
 import (
+	"errors"
 	"net/http"
 
 	vista "uniapp/internal/adapters/presentation/acceso"
@@ -40,13 +41,14 @@ func (controlador *RegistroControlador) registro(response http.ResponseWriter, r
 	}
 
 	solicitud := controlador.compilarSolicitudRegistro(payload)
-	usuario, err := controlador.servicio.Registro.Registrar(request.Context(), solicitud)
-	if err != nil {
+	_, err := controlador.servicio.Registro.Registrar(request.Context(), solicitud)
+	if err != nil && !errors.Is(err, modelo.ErrEmailEnUso) {
 		controlador.responderError(response, err)
 		return
 	}
 
-	controlador.renderizarRespuestaRegistro(response, usuario)
+	// Respuesta idéntica para correo nuevo o ya registrado: evita enumerar cuentas.
+	controlador.renderizarRespuestaRegistro(response)
 }
 
 func (controlador *RegistroControlador) compilarSolicitudRegistro(payload registroCuentaJSON) modelo.SolicitudRegistro {
@@ -59,6 +61,8 @@ func (controlador *RegistroControlador) compilarSolicitudRegistro(payload regist
 	}
 }
 
-func (controlador *RegistroControlador) renderizarRespuestaRegistro(response http.ResponseWriter, usuario *modelo.Usuario) {
-	vista.EscribirJSON(response, http.StatusCreated, vista.PresentarUsuario(usuario))
+func (controlador *RegistroControlador) renderizarRespuestaRegistro(response http.ResponseWriter) {
+	vista.EscribirJSON(response, http.StatusCreated, map[string]string{
+		"mensaje": "Si el correo es válido, recibirás un enlace de confirmación.",
+	})
 }

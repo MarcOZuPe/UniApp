@@ -76,13 +76,15 @@ func (base *controladorBase) renderizarErrorDeLectura(writer http.ResponseWriter
 }
 
 func ipCliente(request *http.Request) string {
+	// nginx sobrescribe X-Real-IP con la IP real del cliente; se prioriza sobre
+	// X-Forwarded-For para que el cliente no pueda falsear su IP.
+	if real := strings.TrimSpace(request.Header.Get("X-Real-IP")); real != "" {
+		return recortarIP(real)
+	}
 	if reenviada := request.Header.Get("X-Forwarded-For"); reenviada != "" {
 		if primera := strings.TrimSpace(strings.Split(reenviada, ",")[0]); primera != "" {
 			return recortarIP(primera)
 		}
-	}
-	if real := strings.TrimSpace(request.Header.Get("X-Real-IP")); real != "" {
-		return recortarIP(real)
 	}
 	host, _, err := net.SplitHostPort(request.RemoteAddr)
 	if err == nil {

@@ -3,20 +3,34 @@ package acceso
 import (
 	"context"
 	"errors"
+	"strings"
 )
 
 type SesionService struct {
 	*Nucleo
-	lockout LockoutManager
+	lockout   LockoutManager
+	lockoutIP LockoutManager
 }
 
 type CredencialesIngreso struct {
 	Email string
 	Clave string
+	IP    string
 }
 
 func (servicio *SesionService) Ingresar(ctx context.Context, credenciales CredencialesIngreso) (string, *Usuario, error) {
 	credenciales.Email = normalizarEmail(credenciales.Email)
+	ip := strings.TrimSpace(credenciales.IP)
+
+	if ip != "" {
+		bloqueadaIP, err := servicio.lockoutIP.EstaBloqueado(ctx, ip)
+		if err != nil {
+			return "", nil, err
+		}
+		if bloqueadaIP {
+			return "", nil, ErrDemasiadosIntentos
+		}
+	}
 
 	bloqueado, err := servicio.lockout.EstaBloqueado(ctx, credenciales.Email)
 	if err != nil {
@@ -30,6 +44,9 @@ func (servicio *SesionService) Ingresar(ctx context.Context, credenciales Creden
 	if err != nil {
 		if errors.Is(err, ErrCredenciales) {
 			_ = servicio.lockout.RegistrarFallo(ctx, credenciales.Email)
+			if ip != "" {
+				_ = servicio.lockoutIP.RegistrarFallo(ctx, ip)
+			}
 		}
 		return "", nil, err
 	}
