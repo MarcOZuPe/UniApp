@@ -20,11 +20,13 @@ const (
 var (
 	ErrCapacidadSemanal       = dominio.ErrCapacidadSemanal
 	ErrCupoInvalido           = dominio.ErrCupoInvalido
+	ErrCursoNoAprobado        = dominio.ErrCursoNoAprobado
+	ErrCursoObligatorio       = dominio.ErrCursoObligatorio
 	ErrReduccionConActivos    = dominio.ErrReduccionConActivos
 	ErrReduccionNoVerificable = dominio.ErrReduccionNoVerificable
+	ErrSlotConReserva         = dominio.ErrSlotConReserva
 	ErrSlotInvalido           = dominio.ErrSlotInvalido
 	ErrSlotNoEncontrado       = dominio.ErrSlotNoEncontrado
-	ErrSlotConReserva         = dominio.ErrSlotConReserva
 	ErrSolapamiento           = dominio.ErrSolapamiento
 )
 

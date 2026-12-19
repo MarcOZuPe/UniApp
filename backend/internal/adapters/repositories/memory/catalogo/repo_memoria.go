@@ -57,7 +57,35 @@ func (r *RepositorioMemoria) ImportacionActual(_ context.Context) (*Importacion,
 	if len(r.importaciones) == 0 {
 		return nil, ErrNoEncontrado
 	}
-	return CopiarImportacion(r.importaciones[len(r.importaciones)-1]), nil
+	ultima := r.importaciones[len(r.importaciones)-1]
+	actual := &Importacion{
+		ID:          ultima.ID,
+		Fuente:      ultima.Fuente,
+		ImportadoEn: ultima.ImportadoEn,
+		Cursos:      make([]Curso, 0),
+		Colegios:    make([]Colegio, 0),
+	}
+	for _, importacion := range r.importaciones {
+		copia := CopiarImportacion(importacion)
+		actual.Cursos = append(actual.Cursos, copia.Cursos...)
+		actual.Colegios = append(actual.Colegios, copia.Colegios...)
+	}
+	sort.Slice(actual.Cursos, func(i, j int) bool {
+		if actual.Cursos[i].Grado == actual.Cursos[j].Grado {
+			if actual.Cursos[i].Nombre == actual.Cursos[j].Nombre {
+				return actual.Cursos[i].ID < actual.Cursos[j].ID
+			}
+			return actual.Cursos[i].Nombre < actual.Cursos[j].Nombre
+		}
+		return actual.Cursos[i].Grado < actual.Cursos[j].Grado
+	})
+	sort.Slice(actual.Colegios, func(i, j int) bool {
+		if actual.Colegios[i].Distrito == actual.Colegios[j].Distrito {
+			return actual.Colegios[i].Nombre < actual.Colegios[j].Nombre
+		}
+		return actual.Colegios[i].Distrito < actual.Colegios[j].Distrito
+	})
+	return actual, nil
 }
 
 func (r *RepositorioMemoria) Curso(_ context.Context, id int64) (Curso, error) {
@@ -67,13 +95,7 @@ func (r *RepositorioMemoria) Curso(_ context.Context, id int64) (Curso, error) {
 	if !existe || len(r.importaciones) == 0 || curso.ID <= 0 {
 		return Curso{}, ErrNoEncontrado
 	}
-	actual := r.importaciones[len(r.importaciones)-1]
-	for _, cursoActual := range actual.Cursos {
-		if cursoActual.ID == id {
-			return cursoActual, nil
-		}
-	}
-	return Curso{}, ErrNoEncontrado
+	return curso, nil
 }
 
 func (r *RepositorioMemoria) RevisarCurso(_ context.Context, curso Curso, _ string) error {
@@ -81,16 +103,6 @@ func (r *RepositorioMemoria) RevisarCurso(_ context.Context, curso Curso, _ stri
 	defer r.mu.Unlock()
 	if len(r.importaciones) == 0 {
 		return ErrNoEncontrado
-	}
-	estaEnImportacionActual := false
-	for _, actual := range r.importaciones[len(r.importaciones)-1].Cursos {
-		if actual.ID == curso.ID {
-			estaEnImportacionActual = true
-			break
-		}
-	}
-	if !estaEnImportacionActual {
-		return ErrEstadoInvalido
 	}
 	actual, existe := r.cursos[curso.ID]
 	if !existe {

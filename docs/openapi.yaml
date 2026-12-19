@@ -2376,6 +2376,8 @@ paths:
                       type: object
                       properties:
                         id: { type: integer, format: int64 }
+                        curso_id: { type: integer, format: int64 }
+                        curso: { type: string }
                         dia_semana: { type: integer, minimum: 0, maximum: 6 }
                         inicio: { type: string }
                         fin: { type: string }
@@ -2399,8 +2401,9 @@ paths:
                   minItems: 1
                   items:
                     type: object
-                    required: [dia_semana, inicio, fin]
+                    required: [curso_id, dia_semana, inicio, fin]
                     properties:
+                      curso_id: { type: integer, format: int64, description: "Curso aprobado de la importación vigente del catálogo." }
                       dia_semana: { type: integer, minimum: 0, maximum: 6 }
                       inicio: { type: string, example: "15:00" }
                       fin: { type: string, example: "16:00" }
@@ -2419,6 +2422,8 @@ paths:
                       type: object
                       properties:
                         id: { type: integer, format: int64 }
+                        curso_id: { type: integer, format: int64 }
+                        curso: { type: string }
                         dia_semana: { type: integer }
                         inicio: { type: string }
                         fin: { type: string }

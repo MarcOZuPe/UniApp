@@ -19,7 +19,7 @@ type repoOferta struct{}
 
 func (repoOferta) ObtenerDisponibilidad(context.Context, string) (modelo.CupoSemanal, []modelo.SlotSemanal, error) {
 	return modelo.CupoSemanal{Minutos: 180}, []modelo.SlotSemanal{{
-		ID: 1, DiaSemana: time.Monday, Inicio: 9 * time.Hour, Fin: 10 * time.Hour,
+		ID: 1, CursoID: 2, Curso: "Matemática básica", DiaSemana: time.Monday, Inicio: 9 * time.Hour, Fin: 10 * time.Hour,
 	}}, nil
 }
 func (repoOferta) AgregarSlots(_ context.Context, _ string, slots []modelo.SlotSemanal) (modelo.CupoSemanal, []modelo.SlotSemanal, error) {
@@ -66,7 +66,7 @@ func TestRutasOferta(t *testing.T) {
 		t.Fatalf("slots: %d %s", respuesta.Code, respuesta.Body)
 	}
 	peticion = httptest.NewRequest(http.MethodPost, "/api/oferta/slots", strings.NewReader(
-		`{"slots":[{"dia_semana":1,"inicio":"09:00","fin":"10:00"}]}`,
+		`{"slots":[{"dia_semana":1,"inicio":"09:00","fin":"10:00","curso_id":2}]}`,
 	))
 	peticion.Header.Set("Content-Type", "application/json")
 	peticion.AddCookie(cookie)
@@ -75,7 +75,17 @@ func TestRutasOferta(t *testing.T) {
 	if respuesta.Code != http.StatusCreated {
 		t.Fatalf("agregar slots: %d %s", respuesta.Code, respuesta.Body)
 	}
-	peticion = httptest.NewRequest(http.MethodPost, "/api/oferta/slots", strings.NewReader(`{"slots":[{"dia_semana":9,"inicio":"09:00","fin":"10:00"}]}`))
+	peticion = httptest.NewRequest(http.MethodPost, "/api/oferta/slots", strings.NewReader(
+		`{"slots":[{"dia_semana":1,"inicio":"09:00","fin":"10:00"}]}`,
+	))
+	peticion.Header.Set("Content-Type", "application/json")
+	peticion.AddCookie(cookie)
+	respuesta = httptest.NewRecorder()
+	manejador.ServeHTTP(respuesta, peticion)
+	if respuesta.Code != http.StatusUnprocessableEntity {
+		t.Fatalf("slot sin curso: %d %s", respuesta.Code, respuesta.Body)
+	}
+	peticion = httptest.NewRequest(http.MethodPost, "/api/oferta/slots", strings.NewReader(`{"slots":[{"dia_semana":9,"inicio":"09:00","fin":"10:00","curso_id":2}]}`))
 	peticion.Header.Set("Content-Type", "application/json")
 	peticion.AddCookie(cookie)
 	respuesta = httptest.NewRecorder()

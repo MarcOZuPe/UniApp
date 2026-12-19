@@ -5,6 +5,7 @@ import { MemoryRouter } from 'react-router-dom';
 
 vi.mock('../../hooks/useSesion.js', () => ({ useSesion: vi.fn() }));
 vi.mock('../../../application/acceso/sesion.js', () => ({ salir: vi.fn() }));
+vi.mock('../../../adapters/http/catalogoApi.js', () => ({ obtenerCatalogo: vi.fn() }));
 vi.mock('../../../application/oferta/ofertaService.js', async () => {
   const actual = await vi.importActual('../../../application/oferta/ofertaService.js');
   return {
@@ -20,13 +21,17 @@ vi.mock('../../../application/oferta/ofertaService.js', async () => {
 });
 
 import { useSesion } from '../../hooks/useSesion.js';
+import { obtenerCatalogo } from '../../../adapters/http/catalogoApi.js';
 import { ofertaService } from '../../../application/oferta/ofertaService.js';
 import Disponibilidad from './Disponibilidad.jsx';
 
 const disponibilidadInicial = {
   cupo_semanal_minutos: 180,
   slots: [
-    { id: 1, dia_semana: 1, inicio: '09:00', fin: '10:00', zona_horaria: 'America/Lima' },
+    {
+      id: 1, curso_id: 1, curso: 'Matemática básica',
+      dia_semana: 1, inicio: '09:00', fin: '10:00', zona_horaria: 'America/Lima',
+    },
   ],
 };
 
@@ -41,6 +46,9 @@ function renderizar() {
 beforeEach(() => {
   vi.clearAllMocks();
   useSesion.mockReturnValue({ usuario: { nombre_uso: 'Tutor Uno' } });
+  obtenerCatalogo.mockResolvedValue({
+    cursos: [{ id: 1, nombre: 'Matemática básica', grado: '1.° de secundaria' }],
+  });
   ofertaService.obtenerDisponibilidad.mockResolvedValue(disponibilidadInicial);
   ofertaService.agregarSlots.mockResolvedValue({});
   ofertaService.eliminarSlot.mockResolvedValue(null);
@@ -59,7 +67,7 @@ describe('Disponibilidad del tutor', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Agregar horario' }));
 
     await waitFor(() => expect(ofertaService.agregarSlots).toHaveBeenCalledWith({
-      slots: [{ dia_semana: 2, inicio: '09:00', fin: '10:00' }],
+      slots: [{ dia_semana: 2, inicio: '09:00', fin: '10:00', curso_id: 1 }],
     }));
     expect(await screen.findByText('Horario agregado a tu disponibilidad.')).toBeTruthy();
   });
@@ -102,5 +110,12 @@ describe('Disponibilidad del tutor', () => {
     ofertaService.obtenerDisponibilidad.mockResolvedValueOnce(disponibilidadInicial);
     fireEvent.change(screen.getByLabelText('Cupo semanal en minutos'), { target: { value: '240' } });
     await waitFor(() => expect(ofertaService.obtenerDisponibilidad).toHaveBeenCalledTimes(2));
+  });
+
+  it('deshabilita agregar horarios si no hay cursos aprobados', async () => {
+    obtenerCatalogo.mockRejectedValueOnce(new Error('Catálogo no disponible.'));
+    renderizar();
+    expect(await screen.findByText('No hay cursos aprobados en el catálogo vigente.')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Agregar horario' }).disabled).toBe(true);
   });
 });

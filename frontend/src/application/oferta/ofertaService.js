@@ -9,9 +9,9 @@ const cliente = crearClienteHttp();
 const datosInicialesDemo = {
   cupo_semanal_minutos: CUPO_MINIMO,
   slots: [
-    { id: 1, dia_semana: 1, inicio: '09:00', fin: '10:00', zona_horaria: 'America/Lima' },
-    { id: 2, dia_semana: 3, inicio: '09:00', fin: '10:00', zona_horaria: 'America/Lima' },
-    { id: 3, dia_semana: 5, inicio: '09:00', fin: '10:00', zona_horaria: 'America/Lima' },
+    { id: 1, curso_id: 1, curso: 'Matemática básica', dia_semana: 1, inicio: '09:00', fin: '10:00', zona_horaria: 'America/Lima' },
+    { id: 2, curso_id: 1, curso: 'Matemática básica', dia_semana: 3, inicio: '09:00', fin: '10:00', zona_horaria: 'America/Lima' },
+    { id: 3, curso_id: 1, curso: 'Matemática básica', dia_semana: 5, inicio: '09:00', fin: '10:00', zona_horaria: 'America/Lima' },
   ],
 };
 let disponibilidadDemo = structuredClone(datosInicialesDemo);
@@ -73,6 +73,7 @@ const servicioDemo = {
       comprobarCupo([...existentes, ...propuestos], disponibilidadDemo.cupo_semanal_minutos);
       const creados = propuestos.map(({ inicioMinutos, finMinutos, ...slot }) => ({
         ...slot,
+        curso: slot.curso || 'Matemática básica',
         id: siguienteIdDemo++,
         zona_horaria: 'America/Lima',
       }));
@@ -136,6 +137,9 @@ export const diasSemana = [
 ];
 
 export function validarNuevoSlot(nuevo, slots, cupoSemanal) {
+  if (!Number.isInteger(nuevo.curso_id) || nuevo.curso_id <= 0) {
+    return 'Elige un curso aprobado del catálogo.';
+  }
   let slot;
   try {
     slot = validarSlot(nuevo);

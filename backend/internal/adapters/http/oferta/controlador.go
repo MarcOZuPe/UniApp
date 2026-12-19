@@ -33,6 +33,7 @@ type entradaSlot struct {
 	DiaSemana int    `json:"dia_semana"`
 	Inicio    string `json:"inicio"`
 	Fin       string `json:"fin"`
+	CursoID   int64  `json:"curso_id"`
 }
 
 type entradaSlots struct {
@@ -96,7 +97,14 @@ func (c *Controlador) agregarSlots(w http.ResponseWriter, r *http.Request) {
 			})
 			return
 		}
+		if entrada.CursoID <= 0 {
+			vista.EscribirError(w, http.StatusUnprocessableEntity, "validacion", "Revisa los slots ingresados.", map[string]string{
+				fmt.Sprintf("slots.%d.curso_id", i): "elige un curso aprobado del catálogo",
+			})
+			return
+		}
 		slots = append(slots, modelo.SlotSemanal{
+			CursoID:   entrada.CursoID,
 			DiaSemana: time.Weekday(entrada.DiaSemana),
 			Inicio:    inicio,
 			Fin:       fin,
@@ -170,8 +178,11 @@ func parsearHora(valor string) (time.Duration, error) {
 
 func responderError(w http.ResponseWriter, err error) {
 	switch {
-	case errors.Is(err, modelo.ErrSlotInvalido), errors.Is(err, modelo.ErrCupoInvalido):
+	case errors.Is(err, modelo.ErrSlotInvalido), errors.Is(err, modelo.ErrCupoInvalido),
+		errors.Is(err, modelo.ErrCursoObligatorio):
 		vista.EscribirError(w, http.StatusUnprocessableEntity, "validacion", err.Error(), nil)
+	case errors.Is(err, modelo.ErrCursoNoAprobado):
+		vista.EscribirError(w, http.StatusUnprocessableEntity, "curso_no_aprobado", err.Error(), nil)
 	case errors.Is(err, modelo.ErrSolapamiento):
 		vista.EscribirError(w, http.StatusConflict, "solapamiento", err.Error(), nil)
 	case errors.Is(err, modelo.ErrCapacidadSemanal):

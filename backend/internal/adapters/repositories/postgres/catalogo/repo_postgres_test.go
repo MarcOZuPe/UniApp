@@ -88,6 +88,24 @@ func TestRepositorioCatalogoPostgres(t *testing.T) {
 	if err != nil || actual.ID != importacion.ID || len(actual.Cursos) != 1 || len(actual.Colegios) != 1 {
 		t.Fatalf("importación actual inesperada: %+v err=%v", actual, err)
 	}
+	segunda := &Importacion{
+		Fuente: "segunda tanda", ImportadoEn: ahora.Add(time.Minute),
+		Cursos: []Curso{
+			{Nombre: "Física", Grado: "5to de secundaria"},
+			{Nombre: "Química", Grado: "4to de secundaria"},
+		},
+		Colegios: []Colegio{
+			{Nombre: "Colegio Dos", Distrito: "Surco"},
+			{Nombre: "Colegio Tres", Distrito: "Miraflores"},
+		},
+	}
+	if err := repositorio.Importar(ctx, segunda); err != nil {
+		t.Fatalf("importar segunda tanda: %v", err)
+	}
+	actual, err = repositorio.ImportacionActual(ctx)
+	if err != nil || actual.ID != segunda.ID || len(actual.Cursos) != 3 || len(actual.Colegios) != 3 {
+		t.Fatalf("el catálogo debe acumular cursos y colegios: %+v err=%v", actual, err)
+	}
 	curso, err := repositorio.Curso(ctx, importacion.Cursos[0].ID)
 	if err != nil || curso.Nombre != "Álgebra" {
 		t.Fatalf("curso inesperado: %+v err=%v", curso, err)
