@@ -62,7 +62,7 @@ if [ -z "${TEST_DATABASE_URL:-}" ] && command -v docker >/dev/null 2>&1; then
       sleep 1
     done
     if [ "$listo" = 1 ]; then
-      export TEST_DATABASE_URL="postgres://uniapp:cobertura@localhost:$puerto/uniapp_test?sslmode=disable"
+      export TEST_DATABASE_URL="postgresql://uniapp:cobertura@localhost:$puerto/uniapp_test?sslmode=disable"
       echo "PostgreSQL temporal listo en localhost:$puerto"
     else
       echo "No se pudo iniciar PostgreSQL temporal; se omiten pruebas de integracion" >&2
