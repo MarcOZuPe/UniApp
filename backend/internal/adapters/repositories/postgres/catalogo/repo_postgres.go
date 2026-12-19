@@ -66,11 +66,11 @@ func (r RepositorioPostgres) ImportacionActual(ctx context.Context) (*Importacio
 	if err != nil {
 		return nil, err
 	}
-	importacion.Cursos, err = r.cursosDe(ctx, importacion.ID)
+	importacion.Cursos, err = r.todosLosCursos(ctx)
 	if err != nil {
 		return nil, err
 	}
-	importacion.Colegios, err = r.colegiosDe(ctx, importacion.ID)
+	importacion.Colegios, err = r.todosLosColegios(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -81,9 +81,7 @@ func (r RepositorioPostgres) Curso(ctx context.Context, id int64) (Curso, error)
 	curso, err := escanearCurso(r.DB.QueryRowContext(ctx, `SELECT c.id, c.nombre, c.grado, c.estado,
 		c.motivo_rechazo, c.revisado_en, COALESCE(c.revisado_por::text, '')
 		FROM catalogo_cursos c
-		WHERE c.id = $1 AND c.importacion_id = (
-			SELECT id FROM catalogo_importaciones ORDER BY importado_en DESC, id DESC LIMIT 1
-		)`, id))
+		WHERE c.id = $1`, id))
 	if errors.Is(err, sql.ErrNoRows) {
 		return Curso{}, ErrNoEncontrado
 	}
@@ -93,9 +91,7 @@ func (r RepositorioPostgres) Curso(ctx context.Context, id int64) (Curso, error)
 func (r RepositorioPostgres) RevisarCurso(ctx context.Context, curso Curso, revisorID string) error {
 	resultado, err := r.DB.ExecContext(ctx, `UPDATE catalogo_cursos
 		SET estado = $2, motivo_rechazo = $3, revisado_por = $4, revisado_en = $5
-		WHERE id = $1 AND estado = $6 AND importacion_id = (
-			SELECT id FROM catalogo_importaciones ORDER BY importado_en DESC, id DESC LIMIT 1
-		)`, curso.ID, string(curso.Estado), curso.Motivo, revisorID, curso.RevisadoEn, string(EstadoPendiente))
+		WHERE id = $1 AND estado = $6`, curso.ID, string(curso.Estado), curso.Motivo, revisorID, curso.RevisadoEn, string(EstadoPendiente))
 	if err != nil {
 		return err
 	}
@@ -139,10 +135,10 @@ func (r RepositorioPostgres) SolicitudesPendientes(ctx context.Context) ([]Solic
 	return resultado, filas.Err()
 }
 
-func (r RepositorioPostgres) cursosDe(ctx context.Context, importacionID int64) ([]Curso, error) {
+func (r RepositorioPostgres) todosLosCursos(ctx context.Context) ([]Curso, error) {
 	filas, err := r.DB.QueryContext(ctx, `SELECT id, nombre, grado, estado, motivo_rechazo,
 		revisado_en, COALESCE(revisado_por::text, '')
-		FROM catalogo_cursos WHERE importacion_id = $1 ORDER BY grado, nombre`, importacionID)
+		FROM catalogo_cursos ORDER BY grado, nombre, id`)
 	if err != nil {
 		return nil, err
 	}
@@ -158,9 +154,9 @@ func (r RepositorioPostgres) cursosDe(ctx context.Context, importacionID int64) 
 	return resultado, filas.Err()
 }
 
-func (r RepositorioPostgres) colegiosDe(ctx context.Context, importacionID int64) ([]Colegio, error) {
+func (r RepositorioPostgres) todosLosColegios(ctx context.Context) ([]Colegio, error) {
 	filas, err := r.DB.QueryContext(ctx, `SELECT nombre, distrito
-		FROM catalogo_colegios WHERE importacion_id = $1 ORDER BY distrito, nombre`, importacionID)
+		FROM catalogo_colegios ORDER BY distrito, nombre, id`)
 	if err != nil {
 		return nil, err
 	}

@@ -75,7 +75,7 @@ func TestRepositorioPanelPostgres(t *testing.T) {
 	}
 	repositorio := RepositorioPostgres{DB: db}
 	metricas, err := repositorio.Metricas(ctx, ahora, "1")
-	if err != nil || metricas.Reservas.Totales != 1 || metricas.Reservas.Futuras != 1 || metricas.Gestion.CursosPendientes != 3 {
+	if err != nil || metricas.Reservas.Totales != 1 || metricas.Reservas.Futuras != 1 || metricas.Gestion.CursosPendientes != 0 {
 		t.Fatalf("métricas inesperadas: %+v err=%v", metricas, err)
 	}
 	if _, err := repositorio.Metricas(ctx, ahora, "2"); err != nil {

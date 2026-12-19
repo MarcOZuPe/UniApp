@@ -30,7 +30,7 @@ La configuración está lista en `sonar-project.properties` y el job en `.github
 
 | Archivo | Qué hace |
 |---|---|
-| `sonar-project.properties` | Fuentes, pruebas, exclusiones y rutas de cobertura |
+| `sonar-project.properties` | Fuentes, pruebas, exclusiones y rutas de cobertura. Analiza todo el repositorio (`sonar.sources=.`): backend, frontend, Dockerfiles, compose, workflows y scripts |
 | `.github/workflows/sonar.yml` | Genera cobertura y ejecuta SonarCloud |
 | `scripts/cobertura-sonar.sh` | Deja `coverage/backend/coverage.out` y `coverage/frontend/lcov.info` |
 

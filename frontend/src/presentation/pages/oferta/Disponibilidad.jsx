@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import CalendarioSemanal from '../../components/CalendarioSemanal.jsx';
 import { salir } from '../../../application/acceso/sesion.js';
+import { obtenerCatalogo } from '../../../adapters/http/catalogoApi.js';
 import {
   diasSemana,
   modoDemoOferta,
@@ -38,6 +39,8 @@ function mensajeError(error) {
 export default function Disponibilidad() {
   const { usuario } = useSesion();
   const [disponibilidad, setDisponibilidad] = useState(null);
+  const [cursos, setCursos] = useState([]);
+  const [cursoId, setCursoId] = useState('');
   const [cargando, setCargando] = useState(true);
   const [dia, setDia] = useState(1);
   const [inicio, setInicio] = useState('09:00');
@@ -56,7 +59,16 @@ export default function Disponibilidad() {
     setCargando(true);
     setError('');
     try {
-      setDisponibilidad(await ofertaService.obtenerDisponibilidad());
+      const datos = await ofertaService.obtenerDisponibilidad();
+      setDisponibilidad(datos);
+      try {
+        const catalogo = await obtenerCatalogo();
+        const lista = catalogo?.cursos ?? [];
+        setCursos(lista);
+        setCursoId((actual) => actual || (lista[0] ? String(lista[0].id) : ''));
+      } catch {
+        setCursos([]);
+      }
       return true;
     } catch (fallo) {
       setError(mensajeError(fallo));
@@ -74,7 +86,12 @@ export default function Disponibilidad() {
     evento.preventDefault();
     setError('');
     setAviso('');
-    const nuevo = { dia_semana: Number(dia), inicio, fin: horaFin(inicio) };
+    const nuevo = {
+      dia_semana: Number(dia),
+      inicio,
+      fin: horaFin(inicio),
+      curso_id: Number(cursoId) || 0,
+    };
     const problema = validarNuevoSlot(nuevo, slots, cupo);
     if (problema) {
       setError(problema);
@@ -203,6 +220,21 @@ export default function Disponibilidad() {
         </div>
         <form className="formulario-slot" onSubmit={agregarSlot}>
           <label>
+            Curso
+            <select
+              value={cursoId}
+              onChange={(evento) => setCursoId(evento.target.value)}
+              disabled={cargando || cursos.length === 0}
+            >
+              {cursos.length === 0 && <option value="">Sin cursos aprobados</option>}
+              {cursos.map((curso) => (
+                <option key={curso.id} value={curso.id}>
+                  {curso.nombre} · {curso.grado}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
             Día
             <select value={dia} onChange={(evento) => setDia(evento.target.value)}>
               {diasSemana.map((opcion) => (
@@ -221,10 +253,13 @@ export default function Disponibilidad() {
             <strong>{horaFin(inicio)}</strong>
             <small>60 minutos</small>
           </div>
-          <button type="submit" disabled={guardando || cargando}>
+          <button type="submit" disabled={guardando || cargando || cursos.length === 0}>
             {guardando ? 'Guardando…' : 'Agregar horario'}
           </button>
         </form>
+        {!cargando && cursos.length === 0 && (
+          <p className="nota-edicion">No hay cursos aprobados en el catálogo vigente.</p>
+        )}
         <p className="nota-edicion">
           Para cambiar un horario existente, elimínalo y agrega el nuevo espacio.
         </p>

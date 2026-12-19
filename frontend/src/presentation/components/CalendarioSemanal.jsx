@@ -23,6 +23,7 @@ export default function CalendarioSemanal({ slots, alEliminar, eliminandoId }) {
                     <span className="slot-hora">
                       {slot.inicio}–{slot.fin}
                     </span>
+                    {slot.curso && <span className="slot-curso">{slot.curso}</span>}
                     <span className="slot-duracion">60 min</span>
                     <button
                       className="boton-texto"

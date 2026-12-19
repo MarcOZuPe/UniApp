@@ -25,7 +25,7 @@ func TestControladorCatalogoPublico(t *testing.T) {
 
 	respuesta := httptest.NewRecorder()
 	manejador.ServeHTTP(respuesta, httptest.NewRequest(http.MethodGet, "/api/catalogo", nil))
-	if respuesta.Code != http.StatusOK || respuesta.Header().Get("Cache-Control") == "" {
-		t.Fatalf("catálogo público inesperado: %d %s", respuesta.Code, respuesta.Body)
+	if respuesta.Code != http.StatusOK || respuesta.Header().Get("Cache-Control") != "public, max-age=0, must-revalidate" {
+		t.Fatalf("catálogo público inesperado: %d %s", respuesta.Code, respuesta.Header().Get("Cache-Control"))
 	}
 }
