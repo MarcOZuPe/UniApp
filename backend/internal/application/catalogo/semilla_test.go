@@ -2,6 +2,7 @@ package catalogo
 
 import (
 	"context"
+	"errors"
 	"testing"
 
 	memoria "uniapp/internal/adapters/repositories/memory/catalogo"
@@ -35,5 +36,31 @@ func TestSembrarAprobacionSintetica(t *testing.T) {
 	}
 	if err := SembrarAprobacionSintetica(ctx, servicio, "coord"); err != nil {
 		t.Fatalf("segunda siembra: %v", err)
+	}
+}
+
+func TestSembrarCatalogoSinteticoEnRepositorioVacio(t *testing.T) {
+	servicio := NuevoServicio(memoria.NuevoRepositorioMemoria())
+	ctx := context.Background()
+	if err := SembrarCatalogoSintetico(ctx, nil, "coord"); err != nil {
+		t.Fatal(err)
+	}
+	if err := SembrarCatalogoSintetico(ctx, servicio, " "); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := servicio.CatalogoPublico(ctx); !errors.Is(err, ErrNoEncontrado) {
+		t.Fatalf("sin coordinador no debe sembrarse catálogo: %v", err)
+	}
+	if err := SembrarCatalogoSintetico(ctx, servicio, "coord"); err != nil {
+		t.Fatalf("sembrar catálogo: %v", err)
+	}
+	publica, err := servicio.CatalogoPublico(ctx)
+	if err != nil || publica.Fuente != FuenteSinteticaInicial ||
+		len(publica.Cursos) != 1 || publica.Cursos[0].Nombre != "Matemática básica" ||
+		len(publica.Colegios) != 2 {
+		t.Fatalf("catálogo sintético inesperado: %+v %v", publica, err)
+	}
+	if err := SembrarCatalogoSintetico(ctx, servicio, "coord"); err != nil {
+		t.Fatalf("segunda siembra de catálogo: %v", err)
 	}
 }

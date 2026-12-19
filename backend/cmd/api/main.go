@@ -322,21 +322,21 @@ func sembrarCatalogoSintetico(ctx context.Context, baseDatos *sql.DB, servicio *
 	if err != nil {
 		return fmt.Errorf("buscar coordinador sintético: %w", err)
 	}
-	return modeloCatalogo.SembrarAprobacionSintetica(ctx, servicio, coordinador.ID)
+	return modeloCatalogo.SembrarCatalogoSintetico(ctx, servicio, coordinador.ID)
 }
 
 // ofertaConTutorReal asocia la oferta de demostración al tutor sembrado para que la
-// reserva conserve su UUID y aparezca en su agenda (I10). El horario sigue siendo
-// sintético: la oferta real por curso y semana llega con I08.
+// reserva conserve su UUID y aparezca en su agenda (I10). Sin SEED_SYNTHETIC no
+// expone horarios ficticios: la oferta queda vacía hasta integrar I08.
 func ofertaConTutorReal(baseDatos *sql.DB, configuracion config.Config) modeloReserva.PuertoOferta {
-	base := time.Now().UTC()
 	if !configuracion.SembrarSintetico {
-		return modeloReserva.NuevaOfertaSintetica(base)
+		return ofertaVacia{}
 	}
+	base := time.Now().UTC()
 	email := "tutor.prueba@" + primerDominio(configuracion.DominiosTutor)
 	tutor, err := (accesoRepo.RepositorioPostgres{DB: baseDatos}).UsuarioPorEmail(context.Background(), email)
 	if err != nil || tutor.ID == "" {
-		return modeloReserva.NuevaOfertaSintetica(base)
+		return ofertaVacia{}
 	}
 	return modeloReserva.NuevaOfertaSinteticaParaTutor(base, tutor.ID, tutor.NombreUso)
 }

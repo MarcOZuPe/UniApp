@@ -56,9 +56,8 @@ func TestRepositorioCatalogoPostgres(t *testing.T) {
 		t.Fatalf("crear usuario: %v", err)
 	}
 	repositorio := RepositorioPostgres{DB: db}
-	inicial, err := repositorio.ImportacionActual(ctx)
-	if err != nil || len(inicial.Cursos) != 3 || len(inicial.Colegios) != 2 {
-		t.Fatalf("importación inicial inesperada: %+v err=%v", inicial, err)
+	if _, err := repositorio.ImportacionActual(ctx); !errors.Is(err, ErrNoEncontrado) {
+		t.Fatalf("una base nueva no debe traer catálogo sintético: %v", err)
 	}
 	ahora := time.Now().UTC()
 	solicitud := SolicitudColegio{

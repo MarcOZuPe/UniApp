@@ -156,6 +156,9 @@ func Cargar() (Config, error) {
 	if configuracion.EnProduccion() && (configuracion.ClaveSesion == claveSesionPorDefecto || len(configuracion.ClaveSesion) < 32) {
 		return configuracion, fmt.Errorf("SESSION_SECRET es obligatoria en producción y debe tener al menos 32 caracteres")
 	}
+	if configuracion.SembrarSintetico && configuracion.EnProduccion() {
+		return configuracion, fmt.Errorf("SEED_SYNTHETIC no debe estar activo en producción")
+	}
 	if configuracion.SembrarSintetico && configuracion.ClaveSemilla == "" {
 		return configuracion, fmt.Errorf("SEED_PASSWORD es obligatoria con SEED_SYNTHETIC=true")
 	}
