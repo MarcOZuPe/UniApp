@@ -112,3 +112,22 @@ docker compose run --rm --user root --entrypoint sh backend -c 'chown -R 10001:1
 
 Pasos de la sección 2 (*En local, con SonarQube en Docker*). Con SonarCloud, el job `sonar` del CI
 lo hace solo en cada PR cuando están `SONAR_TOKEN` y `SONAR_ENABLED`.
+
+## 5. SonarCloud (17/12/2026)
+
+Análisis sobre `main`, versión 3.0 del proyecto:
+
+| Métrica | Resultado |
+|---|---|
+| Quality Gate | **Aprobado** |
+| Cobertura | **83.0 %** |
+| Bugs | 0 |
+| Vulnerabilidades | 0 |
+| Security hotspots | 0 |
+| Code smells | 0 |
+| Duplicación | 0.0 % |
+| Confiabilidad / Seguridad / Mantenibilidad | A / A / A |
+
+El análisis anterior en local (sección 4) medía 60.4 % sobre un `main` distinto; esta corrida es la que vale para la entrega.
+
+Proyecto: https://sonarcloud.io/project/overview?id=MarcOZuPe_UniApp
