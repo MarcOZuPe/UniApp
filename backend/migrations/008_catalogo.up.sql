@@ -50,23 +50,3 @@ CREATE UNIQUE INDEX catalogo_solicitud_colegio_pendiente_uq
 CREATE INDEX catalogo_solicitudes_colegio_pendiente_idx
     ON catalogo_solicitudes_colegio (solicitado_en, id)
     WHERE estado = 'pendiente';
-
-INSERT INTO catalogo_importaciones (fuente)
-VALUES ('sintetico: fixture inicial I07');
-
-INSERT INTO catalogo_cursos (importacion_id, nombre, grado)
-SELECT id, datos.nombre, datos.grado
-FROM (SELECT id FROM catalogo_importaciones ORDER BY id DESC LIMIT 1) importacion
-CROSS JOIN (VALUES
-    ('Matemática básica', '1.° de secundaria'),
-    ('Comunicación', '1.° de secundaria'),
-    ('Ciencias naturales', '2.° de secundaria')
-) AS datos(nombre, grado);
-
-INSERT INTO catalogo_colegios (importacion_id, nombre, distrito)
-SELECT id, datos.nombre, datos.distrito
-FROM (SELECT id FROM catalogo_importaciones ORDER BY id DESC LIMIT 1) importacion
-CROSS JOIN (VALUES
-    ('Colegio Sintético 001', 'Distrito Sintético'),
-    ('Colegio Sintético 002', 'Distrito Sintético')
-) AS datos(nombre, distrito);

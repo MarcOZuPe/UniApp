@@ -53,10 +53,18 @@ func TestRepositorioMemoriaCatalogo(t *testing.T) {
 	}
 	if err := repo.Importar(ctx, &Importacion{
 		Fuente:   "segundo",
-		Cursos:   []Curso{{Nombre: "Física", Grado: "5to", Estado: EstadoPendiente}},
-		Colegios: []Colegio{{Nombre: "Otro", Distrito: "Surco"}},
+		Cursos:   []Curso{{Nombre: "Física", Grado: "5to", Estado: EstadoPendiente}, {Nombre: "Química", Grado: "4to", Estado: EstadoPendiente}},
+		Colegios: []Colegio{{Nombre: "Otro", Distrito: "Surco"}, {Nombre: "Tercero", Distrito: "Lima"}},
 	}); err != nil {
 		t.Fatal(err)
+	}
+	actual, err = repo.ImportacionActual(ctx)
+	if err != nil || len(actual.Cursos) != 3 || len(actual.Colegios) != 3 {
+		t.Fatalf("el catálogo debe acumular cursos y colegios: %+v err=%v", actual, err)
+	}
+	anterior, err := repo.Curso(ctx, importacion.Cursos[0].ID)
+	if err != nil || anterior.Estado != EstadoAprobado {
+		t.Fatalf("el curso previo debe conservar su estado: %+v err=%v", anterior, err)
 	}
 	pendientes, _ = repo.SolicitudesPendientes(ctx)
 	if len(pendientes) != 0 {

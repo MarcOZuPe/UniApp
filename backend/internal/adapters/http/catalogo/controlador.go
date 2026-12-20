@@ -80,7 +80,9 @@ func (c *Controlador) catalogoPublico(w http.ResponseWriter, r *http.Request) {
 		c.responderError(w, err)
 		return
 	}
-	vistaAcceso.EscribirJSONCacheable(w, r, http.StatusOK, vista.PresentarImportacion(importacion), 60)
+	// El catálogo cambia al importar o aprobar cursos: se revalida siempre con ETag
+	// para no servir una lista incompleta desde la caché del navegador.
+	vistaAcceso.EscribirJSONCacheable(w, r, http.StatusOK, vista.PresentarImportacion(importacion), 0)
 }
 
 func (c *Controlador) importar(w http.ResponseWriter, r *http.Request) {

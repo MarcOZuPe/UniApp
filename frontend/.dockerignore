@@ -1,0 +1,11 @@
+# Solo se necesitan para construir la imagen el código fuente, los manifiestos y
+# la configuración de Vite; se excluye el resto del contexto local.
+node_modules
+dist
+coverage
+.git
+.env
+.env.*
+*.log
+Dockerfile
+.dockerignore

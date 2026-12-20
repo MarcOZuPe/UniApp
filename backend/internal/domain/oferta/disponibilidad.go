@@ -17,6 +17,8 @@ const (
 
 var (
 	ErrSlotInvalido           = errors.New("slot de disponibilidad inválido")
+	ErrCursoObligatorio       = errors.New("debes elegir un curso aprobado para el horario")
+	ErrCursoNoAprobado        = errors.New("el curso no está aprobado en el catálogo vigente")
 	ErrSolapamiento           = errors.New("los slots de un tutor no pueden solaparse")
 	ErrCupoInvalido           = errors.New("el cupo semanal debe estar entre 180 y 360 minutos, en múltiplos de 60")
 	ErrReduccionConActivos    = errors.New("no se puede reducir el cupo semanal con compromisos activos")
@@ -29,6 +31,8 @@ var (
 type SlotSemanal struct {
 	ID        int64
 	TutorID   string
+	CursoID   int64
+	Curso     string
 	DiaSemana time.Weekday
 	Inicio    time.Duration
 	Fin       time.Duration
@@ -40,6 +44,9 @@ type CupoSemanal struct {
 }
 
 func (s SlotSemanal) Validar() error {
+	if s.CursoID <= 0 {
+		return ErrCursoObligatorio
+	}
 	if s.TutorID == "" || s.DiaSemana < time.Sunday || s.DiaSemana > time.Saturday ||
 		s.Inicio < 0 || s.Inicio >= 24*time.Hour ||
 		s.Fin <= 0 || s.Fin > 24*time.Hour ||

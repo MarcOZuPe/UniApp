@@ -31,12 +31,20 @@ func entornoMinimo(t *testing.T) {
 func TestF05ProduccionRechazaSemillasYCookiesInseguras(t *testing.T) {
 	entornoMinimo(t)
 	t.Setenv("APP_ENV", "prod")
-	t.Setenv("FRONTEND_ORIGIN", "https://app.uni.edu.pe")
+	t.Setenv("SESSION_SECRET", "secreto-de-sesion-de-produccion-con-32-caracteres")
 	t.Setenv("SEED_SYNTHETIC", "true")
 	t.Setenv("SEED_PASSWORD", "clave-conocida")
 	t.Setenv("COOKIE_SECURE", "false")
 	if _, err := Cargar(); err == nil {
-		t.Fatal("F-05: producción no debe aceptar SEED_SYNTHETIC=true ni COOKIE_SECURE=false")
+		t.Fatal("F-05: producción no debe aceptar SEED_SYNTHETIC=true")
+	}
+	entornoMinimo(t)
+	t.Setenv("APP_ENV", "prod")
+	t.Setenv("SESSION_SECRET", "secreto-de-sesion-de-produccion-con-32-caracteres")
+	t.Setenv("SEED_SYNTHETIC", "false")
+	t.Setenv("COOKIE_SECURE", "false")
+	if configuracion, err := Cargar(); err != nil || configuracion.SembrarSintetico {
+		t.Fatalf("producción sin semilla debe cargar sin datos sintéticos: %+v %v", configuracion, err)
 	}
 }
 

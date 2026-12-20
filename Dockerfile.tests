@@ -25,6 +25,11 @@ COPY frontend/ ./frontend/
 COPY scripts/probar-tests.sh /usr/local/bin/probar-tests
 COPY scripts/resumir-backend.mjs /usr/local/bin/resumir-backend
 COPY scripts/reporter-tests-frontend.mjs /usr/local/bin/reporter-tests-frontend.mjs
-RUN chmod +x /usr/local/bin/probar-tests
+RUN chmod +x /usr/local/bin/probar-tests \
+    && addgroup -S -g 10001 uniapp \
+    && adduser -S -D -u 10001 -G uniapp -h /home/uniapp uniapp \
+    && chown -R uniapp:uniapp /src /home/uniapp
 
+ENV HOME=/home/uniapp
+USER 10001:10001
 CMD ["/usr/local/bin/probar-tests"]

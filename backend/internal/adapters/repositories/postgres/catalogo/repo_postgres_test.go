@@ -56,9 +56,8 @@ func TestRepositorioCatalogoPostgres(t *testing.T) {
 		t.Fatalf("crear usuario: %v", err)
 	}
 	repositorio := RepositorioPostgres{DB: db}
-	inicial, err := repositorio.ImportacionActual(ctx)
-	if err != nil || len(inicial.Cursos) != 3 || len(inicial.Colegios) != 2 {
-		t.Fatalf("importación inicial inesperada: %+v err=%v", inicial, err)
+	if _, err := repositorio.ImportacionActual(ctx); !errors.Is(err, ErrNoEncontrado) {
+		t.Fatalf("una base nueva no debe traer catálogo sintético: %v", err)
 	}
 	ahora := time.Now().UTC()
 	solicitud := SolicitudColegio{
@@ -88,6 +87,24 @@ func TestRepositorioCatalogoPostgres(t *testing.T) {
 	actual, err := repositorio.ImportacionActual(ctx)
 	if err != nil || actual.ID != importacion.ID || len(actual.Cursos) != 1 || len(actual.Colegios) != 1 {
 		t.Fatalf("importación actual inesperada: %+v err=%v", actual, err)
+	}
+	segunda := &Importacion{
+		Fuente: "segunda tanda", ImportadoEn: ahora.Add(time.Minute),
+		Cursos: []Curso{
+			{Nombre: "Física", Grado: "5to de secundaria"},
+			{Nombre: "Química", Grado: "4to de secundaria"},
+		},
+		Colegios: []Colegio{
+			{Nombre: "Colegio Dos", Distrito: "Surco"},
+			{Nombre: "Colegio Tres", Distrito: "Miraflores"},
+		},
+	}
+	if err := repositorio.Importar(ctx, segunda); err != nil {
+		t.Fatalf("importar segunda tanda: %v", err)
+	}
+	actual, err = repositorio.ImportacionActual(ctx)
+	if err != nil || actual.ID != segunda.ID || len(actual.Cursos) != 3 || len(actual.Colegios) != 3 {
+		t.Fatalf("el catálogo debe acumular cursos y colegios: %+v err=%v", actual, err)
 	}
 	curso, err := repositorio.Curso(ctx, importacion.Cursos[0].ID)
 	if err != nil || curso.Nombre != "Álgebra" {

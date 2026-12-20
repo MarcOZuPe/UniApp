@@ -6,16 +6,23 @@ import (
 )
 
 func TestSlotSemanalValidar(t *testing.T) {
-	valido := SlotSemanal{TutorID: "t-1", DiaSemana: time.Monday, Inicio: 9 * time.Hour, Fin: 10 * time.Hour}
+	valido := SlotSemanal{TutorID: "t-1", CursoID: 1, DiaSemana: time.Monday, Inicio: 9 * time.Hour, Fin: 10 * time.Hour}
 	if err := valido.Validar(); err != nil {
 		t.Fatalf("slot válido rechazado: %v", err)
 	}
+	soloCurso := SlotSemanal{CursoID: 1}
+	if err := soloCurso.Validar(); err != ErrSlotInvalido {
+		t.Fatalf("slot incompleto debe devolver ErrSlotInvalido, se obtuvo %v", err)
+	}
+	if err := (SlotSemanal{TutorID: "t-1", DiaSemana: time.Monday, Inicio: 9 * time.Hour, Fin: 10 * time.Hour}).Validar(); err != ErrCursoObligatorio {
+		t.Fatalf("slot sin curso debe devolver ErrCursoObligatorio, se obtuvo %v", err)
+	}
 	casos := []SlotSemanal{
-		{},
-		{TutorID: "t-1", DiaSemana: time.Monday, Inicio: 9 * time.Hour, Fin: 10*time.Hour + time.Minute},
-		{TutorID: "t-1", DiaSemana: time.Monday, Inicio: 23*time.Hour + 30*time.Minute, Fin: 24*time.Hour + 30*time.Minute},
-		{TutorID: "t-1", DiaSemana: time.Monday, Inicio: -time.Hour, Fin: time.Hour},
-		{TutorID: "t-1", DiaSemana: time.Monday, Inicio: 9*time.Hour + 30*time.Minute + 15*time.Second, Fin: 10*time.Hour + 30*time.Minute + 15*time.Second},
+		{CursoID: 1},
+		{TutorID: "t-1", CursoID: 1, DiaSemana: time.Monday, Inicio: 9 * time.Hour, Fin: 10*time.Hour + time.Minute},
+		{TutorID: "t-1", CursoID: 1, DiaSemana: time.Monday, Inicio: 23*time.Hour + 30*time.Minute, Fin: 24*time.Hour + 30*time.Minute},
+		{TutorID: "t-1", CursoID: 1, DiaSemana: time.Monday, Inicio: -time.Hour, Fin: time.Hour},
+		{TutorID: "t-1", CursoID: 1, DiaSemana: time.Monday, Inicio: 9*time.Hour + 30*time.Minute + 15*time.Second, Fin: 10*time.Hour + 30*time.Minute + 15*time.Second},
 	}
 	for _, caso := range casos {
 		if err := caso.Validar(); err == nil {
@@ -26,8 +33,8 @@ func TestSlotSemanalValidar(t *testing.T) {
 
 func TestValidarSlotsDetectaSolapamiento(t *testing.T) {
 	slots := []SlotSemanal{
-		{TutorID: "t-1", DiaSemana: time.Monday, Inicio: 9 * time.Hour, Fin: 10 * time.Hour},
-		{TutorID: "t-1", DiaSemana: time.Monday, Inicio: 9*time.Hour + 30*time.Minute, Fin: 10*time.Hour + 30*time.Minute},
+		{TutorID: "t-1", CursoID: 1, DiaSemana: time.Monday, Inicio: 9 * time.Hour, Fin: 10 * time.Hour},
+		{TutorID: "t-1", CursoID: 1, DiaSemana: time.Monday, Inicio: 9*time.Hour + 30*time.Minute, Fin: 10*time.Hour + 30*time.Minute},
 	}
 	if err := ValidarSlots(slots); err == nil {
 		t.Fatal("se esperaba solapamiento")

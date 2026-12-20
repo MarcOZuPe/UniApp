@@ -118,3 +118,27 @@ func TestI19RetencionConPlazosAprobadosYAuditoria(t *testing.T) {
 		}
 	}
 }
+
+func TestCatalogoSinteticoNoSeSiembraEnLasMigraciones(t *testing.T) {
+	contenido008, err := fs.ReadFile(FS, "008_catalogo.up.sql")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, prohibido := range []string{
+		"sintetico: fixture inicial I07",
+		"Matemática básica",
+		"Colegio Sintético",
+	} {
+		if strings.Contains(string(contenido008), prohibido) {
+			t.Fatalf("008_catalogo no debe sembrar datos sintéticos (%q)", prohibido)
+		}
+	}
+	contenido025, err := fs.ReadFile(FS, "025_limpiar_catalogo_sintetico.up.sql")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(contenido025), "DELETE FROM catalogo_importaciones") ||
+		!strings.Contains(string(contenido025), "sintetico: fixture inicial I07") {
+		t.Fatalf("025 debe limpiar el catálogo sintético de bases existentes")
+	}
+}

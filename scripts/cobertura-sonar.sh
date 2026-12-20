@@ -29,6 +29,59 @@ fi
 SALIDA="$RAIZ/coverage"
 mkdir -p "$SALIDA/backend" "$SALIDA/frontend"
 
+CONTENEDOR_PG=""
+limpiar() {
+  if [ -n "$CONTENEDOR_PG" ]; then
+    docker rm -f "$CONTENEDOR_PG" >/dev/null 2>&1 || true
+  fi
+}
+trap limpiar EXIT INT TERM
+
+# Las pruebas de integracion de PostgreSQL se omiten si no hay TEST_DATABASE_URL.
+# Si no se definio y hay Docker, se levanta un PostgreSQL temporal y aislado.
+if [ -z "${TEST_DATABASE_URL:-}" ] && command -v docker >/dev/null 2>&1; then
+  CONTENEDOR_PG="uniapp-cobertura-pg-$$"
+  docker rm -f "$CONTENEDOR_PG" >/dev/null 2>&1 || true
+  if docker run -d --name "$CONTENEDOR_PG" \
+    -e POSTGRES_USER=uniapp -e POSTGRES_PASSWORD=cobertura -e POSTGRES_DB=uniapp_test \
+    -p 127.0.0.1:0:5432 postgres:16-alpine >/dev/null 2>&1; then
+    mapeo="$(docker port "$CONTENEDOR_PG" 5432/tcp | head -1)"
+    puerto="${mapeo##*:}"
+    listo=0
+    consecutivos=0
+    for _ in $(seq 1 40); do
+      if docker exec "$CONTENEDOR_PG" psql -U uniapp -d uniapp_test -tAc 'SELECT 1' >/dev/null 2>&1; then
+        consecutivos=$((consecutivos + 1))
+        if [ "$consecutivos" -ge 2 ]; then
+          listo=1
+          break
+        fi
+      else
+        consecutivos=0
+      fi
+      sleep 1
+    done
+    if [ "$listo" = 1 ]; then
+      export TEST_DATABASE_URL="postgresql://uniapp:cobertura@localhost:$puerto/uniapp_test?sslmode=disable"
+      echo "PostgreSQL temporal listo en localhost:$puerto"
+    else
+      echo "No se pudo iniciar PostgreSQL temporal; se omiten pruebas de integracion" >&2
+      limpiar
+      CONTENEDOR_PG=""
+    fi
+  else
+    echo "No se pudo crear el contenedor PostgreSQL temporal; se omiten pruebas de integracion" >&2
+    CONTENEDOR_PG=""
+  fi
+fi
+
+if [ -n "${TEST_DATABASE_URL:-}" ]; then
+  export I05_TEST_DATABASE_URL="${I05_TEST_DATABASE_URL:-$TEST_DATABASE_URL}"
+  export I10_TEST_DATABASE_URL="${I10_TEST_DATABASE_URL:-$TEST_DATABASE_URL}"
+else
+  echo "Aviso: sin TEST_DATABASE_URL se omiten las pruebas de integracion de PostgreSQL" >&2
+fi
+
 echo "Backend: perfil de cobertura"
 (cd "$RAIZ/backend" && go test ./... -coverpkg=./... \
   -coverprofile="$SALIDA/backend/coverage.out" >"$SALIDA/backend/backend-tests.log" 2>&1)

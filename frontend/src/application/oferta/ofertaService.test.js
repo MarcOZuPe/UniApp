@@ -23,16 +23,16 @@ describe('servicio de oferta en modo demostración', () => {
     expect(inicial.slots).toHaveLength(3);
 
     await expect(ofertaService.agregarSlots({
-      slots: [{ dia_semana: 1, inicio: '09:30', fin: '10:00' }],
+      slots: [{ curso_id: 1, dia_semana: 1, inicio: '09:30', fin: '10:00' }],
     })).rejects.toMatchObject({ codigo: 'validacion' });
     await expect(ofertaService.agregarSlots({
-      slots: [{ dia_semana: 1, inicio: '09:00', fin: '10:00' }],
+      slots: [{ curso_id: 1, dia_semana: 1, inicio: '09:00', fin: '10:00' }],
     })).rejects.toMatchObject({ codigo: 'solapamiento' });
 
     await expect(ofertaService.cambiarCupo(420)).rejects.toMatchObject({ codigo: 'validacion' });
     expect(await ofertaService.cambiarCupo(240)).toEqual({ cupo_semanal_minutos: 240 });
     const creados = await ofertaService.agregarSlots({
-      slots: [{ dia_semana: 2, inicio: '09:00', fin: '10:00' }],
+      slots: [{ curso_id: 1, dia_semana: 2, inicio: '09:00', fin: '10:00' }],
     });
     expect(creados.slots).toHaveLength(1);
     const actualizada = await ofertaService.obtenerDisponibilidad();
@@ -46,11 +46,12 @@ describe('servicio de oferta en modo demostración', () => {
   it('valida un horario nuevo contra solapamientos y cupo', async () => {
     const { validarNuevoSlot, diasSemana } = await cargarServicio(true);
     expect(diasSemana).toHaveLength(7);
-    const slots = [{ id: 1, dia_semana: 1, inicio: '09:00', fin: '10:00' }];
-    expect(validarNuevoSlot({ dia_semana: 1, inicio: '09:00', fin: '10:00' }, slots, 180)).toContain('solapa');
-    expect(validarNuevoSlot({ dia_semana: 1, inicio: '09:00', fin: '10:00' }, [], 0)).toContain('cupo');
-    expect(validarNuevoSlot({ dia_semana: 1, inicio: '09:00', fin: '11:00' }, [], 180)).toContain('60 minutos');
-    expect(validarNuevoSlot({ dia_semana: 2, inicio: '09:00', fin: '10:00' }, [], 180)).toBe('');
+    const slots = [{ id: 1, curso_id: 1, dia_semana: 1, inicio: '09:00', fin: '10:00' }];
+    expect(validarNuevoSlot({ dia_semana: 1, inicio: '09:00', fin: '10:00' }, slots, 180)).toContain('curso');
+    expect(validarNuevoSlot({ curso_id: 1, dia_semana: 1, inicio: '09:00', fin: '10:00' }, slots, 180)).toContain('solapa');
+    expect(validarNuevoSlot({ curso_id: 1, dia_semana: 1, inicio: '09:00', fin: '10:00' }, [], 0)).toContain('cupo');
+    expect(validarNuevoSlot({ curso_id: 1, dia_semana: 1, inicio: '09:00', fin: '11:00' }, [], 180)).toContain('60 minutos');
+    expect(validarNuevoSlot({ curso_id: 1, dia_semana: 2, inicio: '09:00', fin: '10:00' }, [], 180)).toBe('');
   });
 });
 

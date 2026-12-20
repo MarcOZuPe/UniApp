@@ -11,6 +11,8 @@ import (
 
 type SlotJSON struct {
 	ID        int64  `json:"id"`
+	CursoID   int64  `json:"curso_id,omitempty"`
+	Curso     string `json:"curso"`
 	DiaSemana int    `json:"dia_semana"`
 	Inicio    string `json:"inicio"`
 	Fin       string `json:"fin"`
@@ -35,8 +37,9 @@ func PresentarDisponibilidad(cupo modelo.CupoSemanal, slots []modelo.SlotSemanal
 	}
 	for _, slot := range slots {
 		respuesta.Slots = append(respuesta.Slots, SlotJSON{
-			ID: slot.ID, DiaSemana: int(slot.DiaSemana),
-			Inicio: formatoHora(slot.Inicio), Fin: formatoHora(slot.Fin),
+			ID: slot.ID, CursoID: slot.CursoID, Curso: slot.Curso,
+			DiaSemana: int(slot.DiaSemana),
+			Inicio:    formatoHora(slot.Inicio), Fin: formatoHora(slot.Fin),
 			Zona: modelo.ZonaHoraria,
 		})
 	}
